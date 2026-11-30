@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Open Class</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#4f46e5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Open Class">
+<meta name="application-name" content="Open Class">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --tinta:#0f172a; --suave:#64748b; --linea:#e2e8f0; --fondo:#f6f7fb; --blanco:#fff;
+    --acento:#4f46e5; --acento-suave:#eef2ff; --ok:#059669; --alerta:#d97706; --peligro:#dc2626;
+    --radio:16px; --sombra:0 1px 2px rgba(15,23,42,.06), 0 8px 24px -12px rgba(15,23,42,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    color:var(--tinta); background:var(--fondo); font-size:15px; line-height:1.45;
+    -webkit-font-smoothing:antialiased; overscroll-behavior-y:contain;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  .pantalla{display:none;min-height:100dvh;flex-direction:column}
+  .pantalla.activa{display:flex}
+
+  /* ---------- acceso ---------- */
+  #login{justify-content:center;padding:calc(28px + env(safe-area-inset-top)) 24px 28px;background:
+    radial-gradient(120% 90% at 12% 0%, #eef2ff 0%, transparent 55%), linear-gradient(180deg,#fbfcff,#f3f5fb)}
+  .marca{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+  .logo{width:44px;height:44px;border-radius:13px;background:var(--acento);display:grid;place-items:center;
+    box-shadow:0 8px 24px -8px rgba(79,70,229,.6)}
+  .logo svg{width:26px;height:26px}
+  .marca b{font-size:19px;letter-spacing:-.01em}
+  .marca span{display:block;font-size:12px;color:var(--suave);font-weight:500}
+  h1{font-size:26px;line-height:1.2;letter-spacing:-.02em;margin:0 0 6px}
+  .sub{color:var(--suave);margin:0 0 22px;font-size:14px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--suave);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  .campo{width:100%;height:48px;border:1px solid var(--linea);background:var(--blanco);border-radius:12px;
+    padding:0 14px;font-size:15px;color:var(--tinta);outline:none;margin-bottom:14px}
+  .campo:focus{border-color:var(--acento);box-shadow:0 0 0 3px #4f46e51f}
+  .boton{width:100%;height:50px;border-radius:13px;background:var(--acento);color:#fff;font-weight:650;font-size:15px;
+    display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s ease, filter .12s ease}
+  .boton:active{transform:scale(.985);filter:brightness(.95)}
+  .boton.secundario{background:var(--blanco);color:var(--tinta);border:1px solid var(--linea)}
+  .pie-login{margin-top:18px;font-size:12px;color:var(--suave);text-align:center}
+  .aviso-demo{margin-top:26px;font-size:12px;color:var(--suave);background:#f1f5f9;border:1px dashed #cbd5e1;
+    border-radius:12px;padding:10px 12px;text-align:center}
+
+  /* ---------- app ---------- */
+  .barra{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--linea);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    display:flex;align-items:center;gap:10px}
+  .barra .titulo{font-size:16px;font-weight:700;letter-spacing:-.01em;flex:1}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--acento-suave);color:var(--acento);
+    font-weight:700;font-size:13px;display:grid;place-items:center}
+  .contenido{flex:1;padding:14px 16px calc(92px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .seccion{display:none}
+  .seccion.activa{display:block;animation:entrar .18s ease-out}
+  @keyframes entrar{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{font-size:17px;margin:2px 0 12px;letter-spacing:-.01em}
+  h3{font-size:13px;margin:18px 0 8px;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+  .tarjeta{background:var(--blanco);border:1px solid var(--linea);border-radius:var(--radio);padding:14px;
+    box-shadow:var(--sombra);margin-bottom:12px}
+  .fila{display:flex;align-items:center;gap:12px}
+  .fila.entre{justify-content:space-between}
+  .crece{flex:1;min-width:0}
+  .nombre{font-weight:650;font-size:15px}
+  .meta{font-size:12.5px;color:var(--suave)}
+  .pastilla{font-size:11px;font-weight:650;padding:3px 9px;border-radius:999px;background:var(--acento-suave);color:var(--acento)}
+  .pastilla.ok{background:#ecfdf5;color:var(--ok)}
+  .pastilla.alerta{background:#fffbeb;color:var(--alerta)}
+  .materia{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+  .m1{background:#eef2ff;color:#4338ca}.m2{background:#ecfdf5;color:#047857}.m3{background:#fff7ed;color:#c2410c}.m4{background:#fdf2f8;color:#be185d}
+  .progreso{height:6px;border-radius:999px;background:#eef1f6;overflow:hidden;margin-top:10px}
+  .progreso i{display:block;height:100%;border-radius:999px;background:var(--acento)}
+  .acciones{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .chip{padding:9px 12px;border-radius:11px;border:1px solid var(--linea);background:var(--blanco);
+    font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+  .chip.primario{background:var(--acento);border-color:var(--acento);color:#fff}
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(255,255,255,.95);
+    backdrop-filter:blur(14px);border-top:1px solid var(--linea);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;
+    color:var(--suave);font-size:11px;font-weight:600;border-radius:10px}
+  .nav button svg{width:22px;height:22px}
+  .nav button.activa{color:var(--acento)}
+  .nav button:active{background:#f1f5f9}
+  .lista-estudiantes .fila{padding:10px 0;border-bottom:1px solid #f1f5f9}
+  .lista-estudiantes .fila:last-child{border-bottom:0}
+  .inicial{width:34px;height:34px;border-radius:50%;background:#f1f5f9;display:grid;place-items:center;
+    font-size:12px;font-weight:700;color:#475569;flex:none}
+  .nota{width:64px;height:38px;border:1px solid var(--linea);border-radius:9px;text-align:center;font-weight:650;background:#fff}
+  .nota:focus{outline:2px solid #4f46e5a0;border-color:var(--acento)}
+  .calendario{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .calendario .dia{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;font-size:13px;position:relative;color:#334155}
+  .calendario .dia.hoy{background:var(--acento);color:#fff;font-weight:700}
+  .calendario .dia.con-plan::after{content:"";position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--acento)}
+  .calendario .dia.hoy.con-plan::after{background:#fff}
+  .calendario .dia.vacio{visibility:hidden}
+  .calendario .cabecera{font-size:11px;color:var(--suave);text-align:center;font-weight:700;padding-bottom:4px}
+  .hoja{position:fixed;inset:0;z-index:50;display:none}
+  .hoja.activa{display:block}
+  .hoja .fondo{position:absolute;inset:0;background:#0f172a80;backdrop-filter:blur(2px)}
+  .hoja .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;
+    padding:8px 16px calc(18px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto;
+    box-shadow:0 -12px 40px rgba(15,23,42,.25);animation:subir .22s ease-out}
+  @keyframes subir{from{transform:translateY(100%)}to{transform:none}}
+  .asa{width:40px;height:4px;border-radius:9px;background:#e2e8f0;margin:6px auto 14px}
+  .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:#0f172a;color:#fff;font-size:13px;font-weight:600;padding:11px 16px;border-radius:12px;opacity:0;
+    transition:opacity .2s ease,transform .2s ease;z-index:60;max-width:86vw;text-align:center;pointer-events:none}
+  .toast.visible{opacity:1;transform:translate(-50%,0)}
+  .franja-inicio{display:none;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--acento-suave);
+    color:#3730a3;font-size:12.5px;font-weight:600;align-items:center;gap:8px}
+  .franja-inicio.visible{display:flex}
+  @media (min-width:700px){
+    body{background:#e9edf5}
+    .pantalla{max-width:430px;margin:0 auto;background:var(--fondo);box-shadow:0 0 0 1px var(--linea),0 30px 80px -30px rgba(15,23,42,.35);min-height:100dvh;position:relative}
+    .nav{max-width:430px;margin:0 auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ ACCESO ============ -->
+<section id="login" class="pantalla activa">
+  <div class="marca">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5"/>
+      </svg>
+    </div>
+    <div><b>Open Class</b><span>Gestión académica del docente</span></div>
+  </div>
+  <h1>Tu semana, en orden.</h1>
+  <p class="sub">Cursos, notas, asistencia y planificación en un solo lugar. La IA propone; tú apruebas.</p>
+  <form onsubmit="entrar(event)">
+    <label for="correo">Correo</label>
+    <input id="correo" class="campo" type="email" value="docente@uniromana.edu" autocomplete="username">
+    <label for="clave">Contraseña</label>
+    <input id="clave" class="campo" type="password" value="demo1234" autocomplete="current-password">
+    <button class="boton" type="submit">
+      Entrar
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    </button>
+  </form>
+  <p class="aviso-demo">Prototipo de demostración · datos ficticios · sin valor académico</p>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="app" class="pantalla">
+  <header class="barra">
+    <div class="titulo" id="titulo-barra">Cursos</div>
+    <button class="avatar" id="avatar" onclick="cerrarSesion()" title="Cerrar sesión">BS</button>
+  </header>
+
+  <main class="contenido">
+    <div class="franja-inicio" id="franja-inicio">
+      <span>📲</span><span>Añade Open Class a inicio para verla como app</span>
+    </div>
+
+    <!-- -------- Cursos -------- -->
+    <div class="seccion activa" id="v-cursos">
+      <h2 style="margin-top:4px">Hola, Brian</h2>
+      <p class="meta" style="margin:0 0 14px">Tienes 2 clases por cerrar esta semana.</p>
+
+      <div class="tarjeta" onclick="abrirCurso('mate')">
+        <div class="fila">
+          <div class="materia m1">M</div>
+          <div class="crece">
+            <div class="nombre">Matemática · 4°A</div>
+            <div class="meta">38 estudiantes · Miércoles 8:00</div>
+          </div>
+          <span class="pastilla">Hoy</span>
+        </div>
+        <div class="progreso"><i style="width:72%"></i></div>
+        <div class="meta" style="margin-top:6px">72 % del contenido cubierto</div>
+      </div>
+
+      <div class="tarjeta" onclick="abrirCurso('ciencias')">
+        <div class="fila">
+          <div class="materia m2">C</div>
+          <div class="crece">
+            <div class="nombre">Ciencias Naturales · 5°B</div>
+            <div class="meta">34 estudiantes · Jueves 10:30</div>
+          </div>
+        </div>
+        <div class="progreso"><i style="width:48%;background:#059669"></i></div>
+        <div class="meta" style="margin-top:6px">48 % del contenido cubierto</div>
+      </div>
+
+      <div class="tarjeta" onclick="abrirCurso('lengua')">
+        <div class="fila">
+          <div class="materia m3">L</div>
+          <div class="crece">
+            <div class="nombre">Lengua Española · 4°A</div>
+            <div class="meta">38 estudiantes · Viernes 9:15</div>
+          </div>
+        </div>
+        <div class="acciones"><span class="pastilla alerta">Planificación pendiente</span></div>
+      </div>
+    </div>
+
+    <!-- -------- Notas -------- -->
+    <div class="seccion" id="v-notas">
+      <h2>Calificar</h2>
+      <div class="tarjeta">
+        <label>Actividad</label>
+        <select class="campo" id="actividad" onchange="pintarNotas()" style="height:46px">
+          <option value="0">Práctica 3 · Ecuaciones</option>
+          <option value="1">Examen parcial · Unidad 2</option>
+        </select>
+        <div class="fila entre"><span class="meta" id="promedio-actividad">Promedio: —</span><span class="pastilla">Base 100</span></div>
+      </div>
+      <div class="tarjeta lista-estudiantes" id="lista-notas"></div>
+      <button class="boton" onclick="guardarNotas()">Guardar calificaciones</button>
+    </div>
+
+    <!-- -------- Asistencia -------- -->
+    <div class="seccion" id="v-asistencia">
+      <h2>Asistencia · hoy</h2>
+      <div class="tarjeta fila entre">
+        <div><div class="nombre" id="fecha-hoy">—</div><div class="meta">Matemática · 4°A</div></div>
+        <span class="pastilla ok" id="contador-asistencia">0/6 presentes</span>
+      </div>
+      <div class="tarjeta lista-estudiantes" id="lista-asistencia"></div>
+      <button class="boton" onclick="guardarAsistencia()">Guardar asistencia</button>
+    </div>
+
+    <!-- -------- Calendario -------- -->
+    <div class="seccion" id="v-calendario">
+      <h2>Diciembre 2026</h2>
+      <div class="tarjeta">
+        <div class="calendario" id="calendario"></div>
+      </div>
+      <h3>Actividades del día</h3>
+      <div id="dia-detalle"></div>
+    </div>
+  </main>
+
+  <nav class="nav">
+    <button class="activa" data-v="cursos" onclick="cambiarVista('cursos')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5"/></svg>
+      Cursos
+    </button>
+    <button data-v="notas" onclick="cambiarVista('notas')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><rect x="7" y="11" width="3.4" height="5" rx="1"/><rect x="13" y="7" width="3.4" height="9" rx="1"/></svg>
+      Notas
+    </button>
+    <button data-v="asistencia" onclick="cambiarVista('asistencia')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2.5 2.5L16 9"/><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 3v3M16 3v3"/></svg>
+      Asistencia
+    </button>
+    <button data-v="calendario" onclick="cambiarVista('calendario')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 3v3M16 3v3M3.5 10h17"/></svg>
+      Agenda
+    </button>
+  </nav>
+</section>
+
+<!-- ============ HOJA de curso / IA ============ -->
+<div class="hoja" id="hoja-curso">
+  <div class="fondo" onclick="cerrarHoja()"></div>
+  <div class="panel">
+    <div class="asa"></div>
+    <div class="fila" style="margin-bottom:14px">
+      <div class="materia m1" id="hoja-materia">M</div>
+      <div class="crece"><div class="nombre" id="hoja-nombre">Matemática · 4°A</div><div class="meta" id="hoja-meta">38 estudiantes</div></div>
+      <button class="chip" onclick="cerrarHoja()">Cerrar</button>
+    </div>
+    <button class="boton" style="margin-bottom:10px" onclick="cerrarHoja();cambiarVista('asistencia')">Pasar lista</button>
+    <button class="boton secundario" style="margin-bottom:10px" onclick="cerrarHoja();cambiarVista('notas')">Registrar notas</button>
+    <button class="boton secundario" onclick="cerrarHoja();abrirIA()">✨ Planificar con IA</button>
+  </div>
+</div>
+
+<div class="hoja" id="hoja-ia">
+  <div class="fondo" onclick="cerrarHoja()"></div>
+  <div class="panel">
+    <div class="asa"></div>
+    <div class="fila" style="gap:8px;margin-bottom:6px"><span class="pastilla">✨ Borrador de la IA</span><span class="meta">Unidad 3 · Ecuaciones</span></div>
+    <h2 style="margin:8px 0 4px">Planificación propuesta</h2>
+    <p class="meta" style="margin:0 0 14px">Revísala, edítala o apruébala. Nada se guarda sin tu aprobación.</p>
+    <div class="tarjeta" style="margin-bottom:10px"><h3 style="margin-top:0">Objetivo</h3><p style="margin:0">Resolver ecuaciones de primer grado con una incógnita aplicadas a situaciones cotidianas.</p></div>
+    <div class="tarjeta" style="margin-bottom:10px"><h3 style="margin-top:0">Actividades</h3>
+      <ol style="margin:0;padding-left:18px"><li>Diagnóstico de 10 min con dos ecuaciones.</li><li>Modelado guiado y práctica en parejas.</li><li>Cierre: problema aplicado y puesta en común.</li></ol></div>
+    <div class="tarjeta" style="margin-bottom:14px"><h3 style="margin-top:0">Materiales</h3><p style="margin:0">Pizarra, tarjetas con ecuaciones, hoja de trabajo.</p></div>
+    <button class="boton" onclick="aprobarPlan()">Aprobar y guardar</button>
+    <button class="boton secundario" style="margin-top:10px" onclick="toast('Borrador enviado a edición · prototipo')">Editar borrador</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const alumnos = [
+    {n:"Ana Pérez", i:"AP"},{n:"Luis Ramírez", i:"LR"},{n:"María Santos", i:"MS"},
+    {n:"Carlos Díaz", i:"CD"},{n:"Rosa Martínez", i:"RM"},{n:"José Herrera", i:"JH"}
+  ];
+  const notas = {0:[85,72,90,64,78,88], 1:[76,68,82,55,71,79]};
+  const estadoAsistencia = {};
+
+  /* ---------- persistencia local (prototipo: localStorage) ---------- */
+  const CLAVE = 'openclass.prototipo.v1';
+  function cargarEstado(){
+    try {
+      const crudo = localStorage.getItem(CLAVE);
+      if (!crudo) return null;
+      return JSON.parse(crudo);
+    } catch (e) { return null; }
+  }
+  function guardarEstado(parcial){
+    try {
+      const actual = cargarEstado() || {};
+      localStorage.setItem(CLAVE, JSON.stringify({...actual, ...parcial, guardadoEn: new Date().toISOString()}));
+    } catch (e) { /* modo privado: sigue sin persistir */ }
+  }
+  function cerrarSesion(){
+    try { const e = cargarEstado() || {}; delete e.sesion; localStorage.setItem(CLAVE, JSON.stringify(e)); } catch (err) {}
+    location.reload();
+  }
+
+
+  function entrar(e){
+    e.preventDefault();
+    guardarEstado({sesion:{docente:'Brian Santos', correo:document.getElementById('correo').value, desde:new Date().toISOString()}});
+    document.getElementById('login').classList.remove('activa');
+    document.getElementById('app').classList.add('activa');
+    prepararApp();
+  }
+  function prepararApp(){
+    const estado = cargarEstado() || {};
+    if (estado.notas) { Object.keys(estado.notas).forEach(k => { notas[Number(k)] = estado.notas[k]; }); }
+    if (estado.asistencia) { Object.assign(estadoAsistencia, estado.asistencia); }
+    const instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    document.getElementById('franja-inicio').classList.toggle('visible', !instalada);
+    document.getElementById('fecha-hoy').textContent = new Date().toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'});
+    pintarNotas(); pintarAsistencia(); pintarCalendario();
+  }
+  function cambiarVista(v){
+    document.querySelectorAll('.seccion').forEach(s=>s.classList.remove('activa'));
+    document.getElementById('v-'+v).classList.add('activa');
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('activa', b.dataset.v===v));
+    document.getElementById('titulo-barra').textContent = v.charAt(0).toUpperCase()+v.slice(1);
+    document.querySelector('.contenido').scrollTop = 0;
+  }
+  function abrirCurso(id){
+    const datos = {mate:['Matemática · 4°A','38 estudiantes · Miércoles 8:00','M','m1'],
+                   ciencias:['Ciencias Naturales · 5°B','34 estudiantes · Jueves 10:30','C','m2'],
+                   lengua:['Lengua Española · 4°A','38 estudiantes · Viernes 9:15','L','m3']}[id];
+    document.getElementById('hoja-nombre').textContent = datos[0];
+    document.getElementById('hoja-meta').textContent = datos[1];
+    const mat = document.getElementById('hoja-materia');
+    mat.textContent = datos[2]; mat.className = 'materia '+datos[3];
+    document.getElementById('hoja-curso').classList.add('activa');
+  }
+  function abrirIA(){ document.getElementById('hoja-ia').classList.add('activa'); }
+  function cerrarHoja(){ document.querySelectorAll('.hoja').forEach(h=>h.classList.remove('activa')); }
+  function aprobarPlan(){ cerrarHoja(); toast('Planificación aprobada y guardada · prototipo'); }
+  function pintarNotas(){
+    const idx = Number(document.getElementById('actividad').value);
+    const cont = document.getElementById('lista-notas');
+    cont.innerHTML = alumnos.map((a,i)=>`
+      <div class="fila">
+        <div class="inicial">${a.i}</div>
+        <div class="crece"><div class="nombre">${a.n}</div><div class="meta">${idx===0?'Práctica 3':'Examen parcial'}</div></div>
+        <input class="nota" type="number" min="0" max="100" value="${notas[idx][i]}" data-i="${i}" oninput="calcularPromedio()">
+      </div>`).join('');
+    calcularPromedio();
+  }
+  function calcularPromedio(){
+    const vals = [...document.querySelectorAll('#lista-notas .nota')].map(x=>Number(x.value)||0);
+    const prom = vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
+    document.getElementById('promedio-actividad').textContent = 'Promedio: '+prom.toFixed(1);
+  }
+  function guardarNotas(){
+    const idx = Number(document.getElementById('actividad').value);
+    const vals = [...document.querySelectorAll('#lista-notas .nota')].map(x => Number(x.value) || 0);
+    notas[idx] = vals;
+    const guardadas = {};
+    Object.keys(notas).forEach(k => { guardadas[k] = notas[k]; });
+    guardarEstado({notas: guardadas});
+    toast('Calificaciones guardadas en el teléfono · prototipo');
+  }
+  function pintarAsistencia(){
+    const cont = document.getElementById('lista-asistencia');
+    cont.innerHTML = alumnos.map((a,i)=>`
+      <div class="fila entre">
+        <div class="fila" style="gap:10px"><div class="inicial">${a.i}</div><div class="nombre">${a.n}</div></div>
+        <div class="fila" style="gap:6px">
+          ${['P','T','A'].map(k=>`<button class="chip ${estadoAsistencia[i]===k?'primario':''}" style="padding:8px 11px" onclick="marcar(${i},'${k}')">${k}</button>`).join('')}
+        </div>
+      </div>`).join('');
+    const presentes = Object.values(estadoAsistencia).filter(v=>v==='P').length;
+    document.getElementById('contador-asistencia').textContent = presentes+'/6 presentes';
+  }
+  function marcar(i,k){
+    estadoAsistencia[i]=k; pintarAsistencia();
+    guardarEstado({asistencia:{...estadoAsistencia}, fechaAsistencia:new Date().toISOString().slice(0,10)});
+  }
+  function guardarAsistencia(){
+    const presentes = Object.values(estadoAsistencia).filter(v=>v==='P').length;
+    guardarEstado({asistencia:{...estadoAsistencia}, fechaAsistencia:new Date().toISOString().slice(0,10)});
+    toast(`Asistencia guardada en el teléfono: ${presentes}/6 presentes · prototipo`);
+  }
+  function pintarCalendario(){
+    const cont = document.getElementById('calendario');
+    const dias = ['L','M','X','J','V','S','D'];
+    let html = dias.map(d=>`<div class="cabecera">${d}</div>`).join('');
+    for(let v=0; v<2; v++) html += '<div class="dia vacio"></div>';
+    for(let d=1; d<=31; d++){
+      const hoy = d===9;
+      const plan = [3,9,11,16,18].includes(d);
+      html += `<div class="dia ${hoy?'hoy':''} ${plan?'con-plan':''}" onclick="verDia(${d})">${d}</div>`;
+    }
+    cont.innerHTML = html;
+    verDia(9);
+  }
+  function verDia(d){
+    const eventos = {3:['Clase Matemática 4°A','Planificación lista'], 9:['Clase Matemática 4°A','Reunión de área 3:00'], 11:['Entrega de notas práctica 3'], 16:['Clase Ciencias 5°B'], 18:['Actividad de cierre']}[d] || ['Sin actividades'];
+    document.getElementById('dia-detalle').innerHTML = `
+      <div class="tarjeta"><div class="fila entre"><div class="nombre">${d} de diciembre</div><span class="pastilla">${eventos.length} ${eventos.length===1?'actividad':'actividades'}</span></div>
+      ${eventos.map(e=>`<div class="fila" style="gap:10px;margin-top:10px"><span class="pastilla ok">•</span><span>${e}</span></div>`).join('')}
+      </div>`;
+  }
+  (function arrancar(){
+    const estado = cargarEstado();
+    if (estado && estado.sesion) {
+      document.getElementById('login').classList.remove('activa');
+      document.getElementById('app').classList.add('activa');
+      prepararApp();
+    }
+  })();
+  function toast(txt){
+    const t = document.getElementById('toast');
+    t.textContent = txt; t.classList.add('visible');
+    clearTimeout(window._toast); window._toast = setTimeout(()=>t.classList.remove('visible'), 2400);
+  }
+</script>
+</body>
+</html>
