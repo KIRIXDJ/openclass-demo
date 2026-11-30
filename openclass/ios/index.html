@@ -170,7 +170,7 @@
       <h2 style="margin-top:4px">Hola, Brian</h2>
       <p class="meta" style="margin:0 0 14px">Tienes 2 clases por cerrar esta semana.</p>
 
-      <div class="tarjeta" onclick="abrirCurso('mate')">
+      <div class="tarjeta" data-curso="mate" onclick="abrirCurso('mate')">
         <div class="fila">
           <div class="materia m1">M</div>
           <div class="crece">
@@ -181,9 +181,10 @@
         </div>
         <div class="progreso"><i style="width:72%"></i></div>
         <div class="meta" style="margin-top:6px">72 % del contenido cubierto</div>
+        <div class="acciones" id="acc-mate"></div>
       </div>
 
-      <div class="tarjeta" onclick="abrirCurso('ciencias')">
+      <div class="tarjeta" data-curso="ciencias" onclick="abrirCurso('ciencias')">
         <div class="fila">
           <div class="materia m2">C</div>
           <div class="crece">
@@ -193,9 +194,10 @@
         </div>
         <div class="progreso"><i style="width:48%;background:#059669"></i></div>
         <div class="meta" style="margin-top:6px">48 % del contenido cubierto</div>
+        <div class="acciones" id="acc-ciencias"></div>
       </div>
 
-      <div class="tarjeta" onclick="abrirCurso('lengua')">
+      <div class="tarjeta" data-curso="lengua" onclick="abrirCurso('lengua')">
         <div class="fila">
           <div class="materia m3">L</div>
           <div class="crece">
@@ -203,7 +205,7 @@
             <div class="meta">38 estudiantes · Viernes 9:15</div>
           </div>
         </div>
-        <div class="acciones"><span class="pastilla alerta">Planificación pendiente</span></div>
+        <div class="acciones" id="acc-lengua"></div>
       </div>
     </div>
 
@@ -284,150 +286,90 @@
   <div class="fondo" onclick="cerrarHoja()"></div>
   <div class="panel">
     <div class="asa"></div>
-    <div class="fila" style="gap:8px;margin-bottom:6px"><span class="pastilla">✨ Borrador de la IA</span><span class="meta">Unidad 3 · Ecuaciones</span></div>
+    <div class="fila" style="gap:8px;margin-bottom:6px"><span class="pastilla" id="ia-pastilla">✨ Borrador de la IA</span><span class="meta">Unidad 3 · Ecuaciones</span></div>
     <h2 style="margin:8px 0 4px">Planificación propuesta</h2>
-    <p class="meta" style="margin:0 0 14px">Revísala, edítala o apruébala. Nada se guarda sin tu aprobación.</p>
-    <div class="tarjeta" style="margin-bottom:10px"><h3 style="margin-top:0">Objetivo</h3><p style="margin:0">Resolver ecuaciones de primer grado con una incógnita aplicadas a situaciones cotidianas.</p></div>
+    <p class="meta" id="ia-aviso" style="margin:0 0 14px">Revísala, edítala o apruébala. Nada se guarda sin tu aprobación.</p>
+    <div class="tarjeta" id="ia-aprobada" style="display:none;margin-bottom:10px;border-color:#a7f3d0;background:#ecfdf5;color:#047857;font-weight:600;font-size:13.5px"></div>
+    <div class="tarjeta" style="margin-bottom:10px"><h3 style="margin-top:0">Objetivo</h3>
+      <textarea id="ia-objetivo" class="campo" rows="3" readonly style="height:auto;margin-bottom:0;padding:10px 12px;resize:vertical;line-height:1.45"></textarea></div>
     <div class="tarjeta" style="margin-bottom:10px"><h3 style="margin-top:0">Actividades</h3>
       <ol style="margin:0;padding-left:18px"><li>Diagnóstico de 10 min con dos ecuaciones.</li><li>Modelado guiado y práctica en parejas.</li><li>Cierre: problema aplicado y puesta en común.</li></ol></div>
     <div class="tarjeta" style="margin-bottom:14px"><h3 style="margin-top:0">Materiales</h3><p style="margin:0">Pizarra, tarjetas con ecuaciones, hoja de trabajo.</p></div>
-    <button class="boton" onclick="aprobarPlan()">Aprobar y guardar</button>
-    <button class="boton secundario" style="margin-top:10px" onclick="toast('Borrador enviado a edición · prototipo')">Editar borrador</button>
+    <button class="boton" id="ia-aprobar" onclick="aprobarPlan()">Aprobar y guardar</button>
+    <button class="boton secundario" id="ia-editar" style="margin-top:10px" onclick="alternarEdicion()">Editar borrador</button>
+    <button class="boton secundario" id="ia-reiniciar" style="margin-top:10px;display:none" onclick="reiniciarPlan()">Volver a borrador</button>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
+  /* ---------- datos de demostración ---------- */
   const alumnos = [
     {n:"Ana Pérez", i:"AP"},{n:"Luis Ramírez", i:"LR"},{n:"María Santos", i:"MS"},
     {n:"Carlos Díaz", i:"CD"},{n:"Rosa Martínez", i:"RM"},{n:"José Herrera", i:"JH"}
   ];
   const notas = {0:[85,72,90,64,78,88], 1:[76,68,82,55,71,79]};
-  const estadoAsistencia = {};
+  const CURSOS = {
+    mate:    {nombre:"Matemática · 4°A",         meta:"38 estudiantes · Miércoles 8:00", materia:"M", clase:"m1"},
+    ciencias:{nombre:"Ciencias Naturales · 5°B", meta:"34 estudiantes · Jueves 10:30",   materia:"C", clase:"m2"},
+    lengua:  {nombre:"Lengua Española · 4°A",    meta:"38 estudiantes · Viernes 9:15",   materia:"L", clase:"m3"}
+  };
+  const OBJETIVO_IA = "Resolver ecuaciones de primer grado con una incógnita aplicadas a situaciones cotidianas.";
+  const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const DIAS = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+  // Actividades de ejemplo del mes en curso (día del mes → actividades)
+  const EVENTOS = {3:["Clase Matemática 4°A","Planificación lista"], 11:["Entrega de notas práctica 3"], 16:["Clase Ciencias 5°B"], 18:["Actividad de cierre"]};
+  let cursoActual = "mate";
+  const TITULOS = {cursos:"Cursos", notas:"Notas", asistencia:"Asistencia", calendario:"Agenda"};
+  let asistenciaDelDia = null;
 
   /* ---------- persistencia local (prototipo: localStorage) ---------- */
-  const CLAVE = 'openclass.prototipo.v1';
+  const CLAVE = 'openclass.prototipo.v2';
+  function hoyISO(){
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
   function cargarEstado(){
-    try {
-      const crudo = localStorage.getItem(CLAVE);
-      if (!crudo) return null;
-      return JSON.parse(crudo);
-    } catch (e) { return null; }
+    try { const crudo = localStorage.getItem(CLAVE); return crudo ? JSON.parse(crudo) : null; }
+    catch (e) { return null; }
   }
   function guardarEstado(parcial){
     try {
       const actual = cargarEstado() || {};
-      localStorage.setItem(CLAVE, JSON.stringify({...actual, ...parcial, guardadoEn: new Date().toISOString()}));
-    } catch (e) { /* modo privado: sigue sin persistir */ }
+      localStorage.setItem(CLAVE, JSON.stringify({...actual, ...parcial, guardadoEn:new Date().toISOString()}));
+    } catch (e) { /* modo privado: la app sigue funcionando sin persistir */ }
   }
+  function estadoNotas(){ const e = cargarEstado() || {}; return e.notas || {}; }
+  function estadoAsistencias(){ const e = cargarEstado() || {}; return e.asistencias || {}; }
+  function estadoPlanificaciones(){ const e = cargarEstado() || {}; return e.planificaciones || {}; }
   function cerrarSesion(){
     try { const e = cargarEstado() || {}; delete e.sesion; localStorage.setItem(CLAVE, JSON.stringify(e)); } catch (err) {}
     location.reload();
   }
 
-
+  /* ---------- acceso ---------- */
   function entrar(e){
     e.preventDefault();
-    guardarEstado({sesion:{docente:'Brian Santos', correo:document.getElementById('correo').value, desde:new Date().toISOString()}});
+    const correo = document.getElementById('correo').value.trim();
+    const clave = document.getElementById('clave').value.trim();
+    if (!correo || !clave) { toast('Escribe tu correo y tu contraseña'); return; }
+    guardarEstado({sesion:{docente:'Brian Santos', correo:correo, desde:new Date().toISOString()}});
     document.getElementById('login').classList.remove('activa');
     document.getElementById('app').classList.add('activa');
     prepararApp();
   }
+
+  /* ---------- arranque ---------- */
   function prepararApp(){
     const estado = cargarEstado() || {};
-    if (estado.notas) { Object.keys(estado.notas).forEach(k => { notas[Number(k)] = estado.notas[k]; }); }
-    if (estado.asistencia) { Object.assign(estadoAsistencia, estado.asistencia); }
-    const instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    document.getElementById('franja-inicio').classList.toggle('visible', !instalada);
-    document.getElementById('fecha-hoy').textContent = new Date().toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'});
-    pintarNotas(); pintarAsistencia(); pintarCalendario();
-  }
-  function cambiarVista(v){
-    document.querySelectorAll('.seccion').forEach(s=>s.classList.remove('activa'));
-    document.getElementById('v-'+v).classList.add('activa');
-    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('activa', b.dataset.v===v));
-    document.getElementById('titulo-barra').textContent = v.charAt(0).toUpperCase()+v.slice(1);
-    document.querySelector('.contenido').scrollTop = 0;
-  }
-  function abrirCurso(id){
-    const datos = {mate:['Matemática · 4°A','38 estudiantes · Miércoles 8:00','M','m1'],
-                   ciencias:['Ciencias Naturales · 5°B','34 estudiantes · Jueves 10:30','C','m2'],
-                   lengua:['Lengua Española · 4°A','38 estudiantes · Viernes 9:15','L','m3']}[id];
-    document.getElementById('hoja-nombre').textContent = datos[0];
-    document.getElementById('hoja-meta').textContent = datos[1];
-    const mat = document.getElementById('hoja-materia');
-    mat.textContent = datos[2]; mat.className = 'materia '+datos[3];
-    document.getElementById('hoja-curso').classList.add('activa');
-  }
-  function abrirIA(){ document.getElementById('hoja-ia').classList.add('activa'); }
-  function cerrarHoja(){ document.querySelectorAll('.hoja').forEach(h=>h.classList.remove('activa')); }
-  function aprobarPlan(){ cerrarHoja(); toast('Planificación aprobada y guardada · prototipo'); }
-  function pintarNotas(){
-    const idx = Number(document.getElementById('actividad').value);
-    const cont = document.getElementById('lista-notas');
-    cont.innerHTML = alumnos.map((a,i)=>`
-      <div class="fila">
-        <div class="inicial">${a.i}</div>
-        <div class="crece"><div class="nombre">${a.n}</div><div class="meta">${idx===0?'Práctica 3':'Examen parcial'}</div></div>
-        <input class="nota" type="number" min="0" max="100" value="${notas[idx][i]}" data-i="${i}" oninput="calcularPromedio()">
-      </div>`).join('');
-    calcularPromedio();
-  }
-  function calcularPromedio(){
-    const vals = [...document.querySelectorAll('#lista-notas .nota')].map(x=>Number(x.value)||0);
-    const prom = vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
-    document.getElementById('promedio-actividad').textContent = 'Promedio: '+prom.toFixed(1);
-  }
-  function guardarNotas(){
-    const idx = Number(document.getElementById('actividad').value);
-    const vals = [...document.querySelectorAll('#lista-notas .nota')].map(x => Number(x.value) || 0);
-    notas[idx] = vals;
-    const guardadas = {};
-    Object.keys(notas).forEach(k => { guardadas[k] = notas[k]; });
-    guardarEstado({notas: guardadas});
-    toast('Calificaciones guardadas en el teléfono · prototipo');
-  }
-  function pintarAsistencia(){
-    const cont = document.getElementById('lista-asistencia');
-    cont.innerHTML = alumnos.map((a,i)=>`
-      <div class="fila entre">
-        <div class="fila" style="gap:10px"><div class="inicial">${a.i}</div><div class="nombre">${a.n}</div></div>
-        <div class="fila" style="gap:6px">
-          ${['P','T','A'].map(k=>`<button class="chip ${estadoAsistencia[i]===k?'primario':''}" style="padding:8px 11px" onclick="marcar(${i},'${k}')">${k}</button>`).join('')}
-        </div>
-      </div>`).join('');
-    const presentes = Object.values(estadoAsistencia).filter(v=>v==='P').length;
-    document.getElementById('contador-asistencia').textContent = presentes+'/6 presentes';
-  }
-  function marcar(i,k){
-    estadoAsistencia[i]=k; pintarAsistencia();
-    guardarEstado({asistencia:{...estadoAsistencia}, fechaAsistencia:new Date().toISOString().slice(0,10)});
-  }
-  function guardarAsistencia(){
-    const presentes = Object.values(estadoAsistencia).filter(v=>v==='P').length;
-    guardarEstado({asistencia:{...estadoAsistencia}, fechaAsistencia:new Date().toISOString().slice(0,10)});
-    toast(`Asistencia guardada en el teléfono: ${presentes}/6 presentes · prototipo`);
-  }
-  function pintarCalendario(){
-    const cont = document.getElementById('calendario');
-    const dias = ['L','M','X','J','V','S','D'];
-    let html = dias.map(d=>`<div class="cabecera">${d}</div>`).join('');
-    for(let v=0; v<2; v++) html += '<div class="dia vacio"></div>';
-    for(let d=1; d<=31; d++){
-      const hoy = d===9;
-      const plan = [3,9,11,16,18].includes(d);
-      html += `<div class="dia ${hoy?'hoy':''} ${plan?'con-plan':''}" onclick="verDia(${d})">${d}</div>`;
-    }
-    cont.innerHTML = html;
-    verDia(9);
-  }
-  function verDia(d){
-    const eventos = {3:['Clase Matemática 4°A','Planificación lista'], 9:['Clase Matemática 4°A','Reunión de área 3:00'], 11:['Entrega de notas práctica 3'], 16:['Clase Ciencias 5°B'], 18:['Actividad de cierre']}[d] || ['Sin actividades'];
-    document.getElementById('dia-detalle').innerHTML = `
-      <div class="tarjeta"><div class="fila entre"><div class="nombre">${d} de diciembre</div><span class="pastilla">${eventos.length} ${eventos.length===1?'actividad':'actividades'}</span></div>
-      ${eventos.map(e=>`<div class="fila" style="gap:10px;margin-top:10px"><span class="pastilla ok">•</span><span>${e}</span></div>`).join('')}
-      </div>`;
+    document.getElementById('franja-inicio').classList.toggle('visible',
+      !(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone));
+    if (estado.notas) Object.keys(estado.notas).forEach(k => { notas[Number(k)] = estado.notas[k]; });
+    const fecha = new Date();
+    document.getElementById('fecha-hoy').textContent =
+      `${DIAS[(fecha.getDay()+6)%7]}, ${fecha.getDate()} de ${MESES[fecha.getMonth()]}`;
+    pintarNotas(); pintarAsistencia(); pintarCalendario(); actualizarTarjetas();
   }
   (function arrancar(){
     const estado = cargarEstado();
@@ -437,11 +379,174 @@
       prepararApp();
     }
   })();
+
+  /* ---------- navegación ---------- */
+  function cambiarVista(v){
+    document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
+    document.getElementById('v-'+v).classList.add('activa');
+    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
+    document.getElementById('titulo-barra').textContent = TITULOS[v] || 'Open Class';
+    document.querySelector('.contenido').scrollTop = 0;
+  }
+
+  /* ---------- cursos ---------- */
+  function actualizarTarjetas(){
+    const plan = estadoPlanificaciones();
+    Object.keys(CURSOS).forEach(k => {
+      const cont = document.getElementById('acc-'+k);
+      if (!cont) return;
+      cont.innerHTML = plan[k] && plan[k].aprobada
+        ? '<span class="pastilla ok">✓ Planificación aprobada</span>'
+        : '<span class="pastilla alerta">Planificación pendiente</span>';
+    });
+  }
+  function abrirCurso(id){
+    cursoActual = id;
+    const c = CURSOS[id] || CURSOS.mate;
+    document.getElementById('hoja-nombre').textContent = c.nombre;
+    document.getElementById('hoja-meta').textContent = c.meta;
+    const mat = document.getElementById('hoja-materia');
+    mat.textContent = c.materia; mat.className = 'materia ' + c.clase;
+    document.getElementById('hoja-curso').classList.add('activa');
+  }
+
+  /* ---------- planificación con IA ---------- */
+  function renderPlan(){
+    const plan = estadoPlanificaciones()[cursoActual] || {};
+    const aprobada = !!plan.aprobada;
+    document.getElementById('ia-pastilla').textContent = aprobada ? '✓ Planificación aprobada' : '✨ Borrador de la IA';
+    document.getElementById('ia-pastilla').className = 'pastilla' + (aprobada ? ' ok' : '');
+    document.getElementById('ia-aviso').textContent = aprobada
+      ? 'Aprobada y guardada en este teléfono. Puedes editarla y volver a guardar, o regresarla a borrador.'
+      : 'Revísala, edítala o apruébala. Nada se guarda sin tu aprobación.';
+    document.getElementById('ia-aprobada').style.display = aprobada ? 'block' : 'none';
+    document.getElementById('ia-aprobada').textContent = aprobada
+      ? '✓ Aprobada el ' + new Date(plan.aprobadaEn || Date.now()).toLocaleDateString('es-DO', {day:'numeric', month:'long', year:'numeric'})
+      : '';
+    document.getElementById('ia-objetivo').value = plan.objetivo || OBJETIVO_IA;
+    document.getElementById('ia-objetivo').readOnly = true;
+    document.getElementById('ia-aprobar').textContent = aprobada ? 'Guardar cambios' : 'Aprobar y guardar';
+    document.getElementById('ia-editar').style.display = aprobada ? 'none' : 'flex';
+    document.getElementById('ia-reiniciar').style.display = aprobada ? 'flex' : 'none';
+  }
+  function abrirIA(){ renderPlan(); document.getElementById('hoja-ia').classList.add('activa'); }
+  function alternarEdicion(){
+    const campo = document.getElementById('ia-objetivo');
+    campo.readOnly = false; campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length);
+    toast('Edita el objetivo y pulsa «Aprobar y guardar»');
+  }
+  function aprobarPlan(){
+    const objetivo = document.getElementById('ia-objetivo').value.trim() || OBJETIVO_IA;
+    const plan = {...estadoPlanificaciones()};
+    plan[cursoActual] = {aprobada:true, objetivo:objetivo, aprobadaEn:new Date().toISOString()};
+    guardarEstado({planificaciones:plan});
+    renderPlan(); actualizarTarjetas();
+    cerrarHoja();
+    toast('Planificación aprobada y guardada en el teléfono');
+  }
+  function reiniciarPlan(){
+    const plan = {...estadoPlanificaciones()}; delete plan[cursoActual];
+    guardarEstado({planificaciones:plan});
+    renderPlan(); actualizarTarjetas();
+    toast('Planificación devuelta a borrador');
+  }
+  function cerrarHoja(){ document.querySelectorAll('.hoja').forEach(h => h.classList.remove('activa')); }
+
+  /* ---------- notas ---------- */
+  function pintarNotas(){
+    const idx = Number(document.getElementById('actividad').value);
+    const guardadas = estadoNotas();
+    const fila = guardadas[idx] ? guardadas[idx] : notas[idx];
+    document.getElementById('lista-notas').innerHTML = alumnos.map((a,i) => `
+      <div class="fila">
+        <div class="inicial">${a.i}</div>
+        <div class="crece"><div class="nombre">${a.n}</div><div class="meta">${idx===0?'Práctica 3':'Examen parcial'}</div></div>
+        <input class="nota" type="number" min="0" max="100" value="${fila[i]}" data-i="${i}" oninput="calcularPromedio()">
+      </div>`).join('');
+    calcularPromedio();
+  }
+  function calcularPromedio(){
+    const vals = [...document.querySelectorAll('#lista-notas .nota')].map(x => {
+      const v = Number(x.value); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0;
+    });
+    const prom = vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : 0;
+    document.getElementById('promedio-actividad').textContent = 'Promedio: ' + prom.toFixed(1);
+  }
+  function guardarNotas(){
+    const idx = Number(document.getElementById('actividad').value);
+    const vals = [...document.querySelectorAll('#lista-notas .nota')].map(x => {
+      const v = Number(x.value); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0;
+    });
+    notas[idx] = vals;
+    const todas = {...estadoNotas()}; todas[idx] = vals;
+    guardarEstado({notas:todas});
+    toast('Calificaciones guardadas en el teléfono');
+  }
+
+  /* ---------- asistencia (por día) ---------- */
+  function pintarAsistencia(){
+    const hoy = hoyISO();
+    if (asistenciaDelDia === null) asistenciaDelDia = estadoAsistencias()[hoy] || {};
+    document.getElementById('lista-asistencia').innerHTML = alumnos.map((a,i) => `
+      <div class="fila entre">
+        <div class="fila" style="gap:10px"><div class="inicial">${a.i}</div><div class="nombre">${a.n}</div></div>
+        <div class="fila" style="gap:6px">
+          ${['P','T','A'].map(k => `<button class="chip ${asistenciaDelDia[i]===k?'primario':''}" style="padding:8px 11px" onclick="marcar(${i},'${k}')">${k}</button>`).join('')}
+        </div>
+      </div>`).join('');
+    const presentes = Object.values(asistenciaDelDia).filter(v => v === 'P').length;
+    document.getElementById('contador-asistencia').textContent = presentes + '/' + alumnos.length + ' presentes';
+  }
+  function marcar(i,k){
+    asistenciaDelDia[i] = k;
+    const todas = {...estadoAsistencias()}; todas[hoyISO()] = {...asistenciaDelDia};
+    guardarEstado({asistencias:todas});
+    pintarAsistencia();
+  }
+  function guardarAsistencia(){
+    const todas = {...estadoAsistencias()}; todas[hoyISO()] = {...asistenciaDelDia};
+    guardarEstado({asistencias:todas});
+    const presentes = Object.values(asistenciaDelDia).filter(v => v === 'P').length;
+    toast(`Asistencia guardada: ${presentes}/${alumnos.length} presentes · ${new Date().toLocaleDateString('es-DO')}`);
+  }
+
+  /* ---------- calendario del mes en curso ---------- */
+  function pintarCalendario(){
+    const hoy = new Date();
+    document.querySelector('#v-calendario h2').textContent = MESES[hoy.getMonth()].charAt(0).toUpperCase() + MESES[hoy.getMonth()].slice(1) + ' ' + hoy.getFullYear();
+    const primero = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const desplazamiento = (primero.getDay() + 6) % 7; // lunes = 0
+    const diasMes = new Date(hoy.getFullYear(), hoy.getMonth()+1, 0).getDate();
+    let html = ['L','M','X','J','V','S','D'].map(d => `<div class="cabecera">${d}</div>`).join('');
+    for (let v=0; v<desplazamiento; v++) html += '<div class="dia vacio"></div>';
+    for (let d=1; d<=diasMes; d++){
+      const esHoy = d === hoy.getDate();
+      const conPlan = !!EVENTOS[d];
+      html += `<div class="dia ${esHoy?'hoy':''} ${conPlan?'con-plan':''}" onclick="verDia(${d})">${d}</div>`;
+    }
+    document.getElementById('calendario').innerHTML = html;
+    verDia(hoy.getDate());
+  }
+  function verDia(d){
+    const hoy = new Date(); const esHoy = d === hoy.getDate();
+    const eventos = EVENTOS[d] || [];
+    const plan = Object.values(estadoPlanificaciones()).filter(p => p.aprobada).length;
+    if (esHoy && plan) eventos.unshift(`${plan} planificación(es) aprobada(s)`);
+    if (!eventos.length) eventos.push('Sin actividades');
+    document.getElementById('dia-detalle').innerHTML = `
+      <div class="tarjeta"><div class="fila entre"><div class="nombre">${d} de ${MESES[hoy.getMonth()]}${esHoy?' · hoy':''}</div>
+      <span class="pastilla">${eventos.length} ${eventos.length===1?'actividad':'actividades'}</span></div>
+      ${eventos.map(e => `<div class="fila" style="gap:10px;margin-top:10px"><span class="pastilla ok">•</span><span>${e}</span></div>`).join('')}
+      </div>`;
+  }
+
+  /* ---------- avisos ---------- */
   function toast(txt){
     const t = document.getElementById('toast');
     t.textContent = txt; t.classList.add('visible');
-    clearTimeout(window._toast); window._toast = setTimeout(()=>t.classList.remove('visible'), 2400);
+    clearTimeout(window._toast); window._toast = setTimeout(() => t.classList.remove('visible'), 2600);
   }
+
 </script>
 </body>
 </html>
