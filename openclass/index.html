@@ -388,11 +388,11 @@
     document.getElementById('fecha-hoy').textContent = fechaLarga(hoyISO());
     renderCursos(); renderSelectores(); renderNotas(); renderAsistencia(); renderAgenda();
   }
+  let diaSeleccionado = null;
   if (estado().sesion) { document.getElementById('login').classList.remove('activa'); document.getElementById('app').classList.add('activa'); arrancarApp(); }
 
   /* ================= navegación ================= */
   const TITULOS = {cursos:'Cursos', notas:'Notas', asistencia:'Asistencia', agenda:'Agenda'};
-  let diaSeleccionado = null;
   function cambiarVista(v){
     document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
     document.getElementById('v-'+v).classList.add('activa');
