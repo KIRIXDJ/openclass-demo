@@ -133,6 +133,19 @@
     .nav{left:50%;transform:translateX(-50%);width:100%}
     .fab{right:calc(50% - 199px)}
   }
+
+  .tabs{display:flex;gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:15;overflow-x:auto}
+  .tab{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:650;color:var(--suave);white-space:nowrap}
+  .tab.activo{background:var(--acento-suave);color:var(--acento)}
+  .cabecera-curso{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:18}
+  .volver{font-size:20px;padding:4px 8px;color:var(--acento)}
+  .item{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:var(--sombra)}
+  .item .fila{margin-bottom:4px}
+  .item p{margin:0;color:#334155;font-size:14px;white-space:pre-wrap}
+  .etiqueta{display:inline-block;font-size:11px;font-weight:700;color:var(--acento);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+  .fecha-tarea{font-size:12px;color:var(--suave)}
+  .acciones-item{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .stats{font-size:12px;color:var(--suave);margin-top:6px}
 </style>
 </head>
 <body>
@@ -152,6 +165,7 @@
     <input id="clave" class="campo" type="password" value="demo1234" autocomplete="current-password">
     <button class="boton" type="submit">Entrar</button>
   </form>
+  <button class="enlace" onclick="abrirSeleccionEstudiante()">Ver la app como estudiante (demo)</button>
   <button class="enlace" onclick="abrirVerificacion()">Entrar desde un dispositivo nuevo</button>
   <p class="aviso-demo">Prototipo de demostración · datos ficticios · sin valor académico</p>
 </section>
@@ -213,6 +227,22 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 3v3M16 3v3M3.5 10h17"/></svg>Agenda</button>
   </nav>
   <button class="fab" id="fab" onclick="accionPrincipal()">＋</button>
+</section>
+
+
+<!-- ============ CURSO (estilo Classroom) ============ -->
+<section id="v-curso" class="pantalla">
+  <div class="cabecera-curso">
+    <button class="volver" onclick="volverDeCurso()">‹</button>
+    <div class="crece" style="min-width:0">
+      <div class="nombre" id="pc-nombre" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+      <div class="meta" id="pc-meta">—</div>
+    </div>
+    <span class="pastilla" id="pc-rol">Docente</span>
+  </div>
+  <div class="tabs" id="pc-tabs"></div>
+  <main class="contenido" id="pc-contenido" style="padding-bottom:calc(96px + env(safe-area-inset-bottom))"></main>
+  <button class="fab" id="pc-fab" onclick="accionCurso()">＋</button>
 </section>
 
 <!-- ============ HOJAS ============ -->
@@ -282,6 +312,27 @@
   </div>
 </div>
 
+
+<div class="hoja" id="hoja-entregas"><div class="fondo" onclick="cerrarHojas()"></div>
+  <div class="panel"><div class="asa"></div>
+    <h2 id="ent-titulo" style="margin:4px 0 12px">Entregas</h2>
+    <div class="tarjeta lista" id="ent-lista"></div>
+    <button class="boton secundario" style="margin-top:12px" onclick="cerrarHojas()">Cerrar</button>
+  </div>
+</div>
+<div class="hoja" id="hoja-estudiante"><div class="fondo" onclick="cerrarHojas()"></div>
+  <div class="panel"><div class="asa"></div>
+    <h2 style="margin:4px 0 6px">Ver como estudiante</h2>
+    <p class="meta" style="margin:0 0 14px">Elige el curso y el estudiante para ver la app desde su lado (solo lectura, con entrega de tareas).</p>
+    <label>Curso</label>
+    <select class="campo" id="sel-curso-est" onchange="cargarEstudiantesEst()" style="height:46px"></select>
+    <label>Estudiante</label>
+    <select class="campo" id="sel-est" style="height:46px"></select>
+    <button class="boton" onclick="entrarComoEstudiante()">Entrar como estudiante</button>
+    <button class="boton secundario" style="margin-top:10px" onclick="cerrarHojas()">Cancelar</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -289,7 +340,7 @@
   const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   const DIAS_SEMANA = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
   const PALABRAS = ["tonto","idiota","estúpido","estupido","mierda","puta","basura","inútil","inutil"];
-  const CLAVE = 'openclass.prototipo.v3';
+  const CLAVE = 'openclass.prototipo.v4';
 
   const SEMILLA = {
     cursos: [
@@ -311,6 +362,24 @@
     asistencias: {},
     planificaciones: {},
     agenda: [],
+    muro: {
+      mate:[{id:"mu1",autor:"Brian Santos",fecha:"2026-12-01T08:10:00",texto:"Bienvenidos a Matemática 4°A. Esta semana cerramos ecuaciones; la práctica 3 ya está abierta en Tareas."},
+            {id:"mu2",autor:"Brian Santos",fecha:"2026-11-28T09:00:00",texto:"Recuerden traer la calculadora para el examen parcial del jueves."}],
+      ciencias:[{id:"mu3",autor:"Brian Santos",fecha:"2026-11-29T10:00:00",texto:"El laboratorio de ecosistemas se hace en el patio: llevar cuaderno de campo."}],
+      lengua:[{id:"mu4",autor:"Brian Santos",fecha:"2026-11-27T07:40:00",texto:"Subí la guía de análisis literario en Materiales. Entrega: martes."}]
+    },
+    tareas: {
+      mate:[{id:"t1",titulo:"Práctica 3 · Ecuaciones",instrucciones:"Resolver las 10 ecuaciones de la hoja y subir foto del procedimiento.",fechaLimite:"2026-12-05",puntos:30},
+            {id:"t2",titulo:"Problema aplicado al mercado",instrucciones:"Inventar un problema con precios del colmado y resolverlo paso a paso.",fechaLimite:"2026-12-10",puntos:20}],
+      ciencias:[{id:"t3",titulo:"Informe de laboratorio",instrucciones:"Describir el ecosistema observado y sus relaciones.",fechaLimite:"2026-12-08",puntos:40}],
+      lengua:[{id:"t4",titulo:"Análisis de un cuento",instrucciones:"Elegir un cuento dominicano y analizar personajes y conflicto.",fechaLimite:"2026-12-09",puntos:30}]
+    },
+    entregas: {"t1":{"e1":{estado:"entregado",cuando:"2026-12-01T07:55:00",texto:"Adjunto foto del procedimiento, ejercicios 1-10.",nota:92}}},
+    materiales: {
+      mate:[{id:"ma1",titulo:"Hoja de ecuaciones (PDF)",tipo:"Documento",url:"",descripcion:"Guía impresa entregada en clase; aquí queda la versión digital."}],
+      ciencias:[{id:"ma2",titulo:"Video: ecosistemas de la isla",tipo:"Enlace",url:"https://www.youtube.com/",descripcion:"Documental corto para el laboratorio."}],
+      lengua:[{id:"ma3",titulo:"Guía de análisis literario",tipo:"Documento",url:"",descripcion:"Preguntas guía y rúbrica de evaluación."}]
+    },
     dispositivoId: null,
     sesion: null
   };
@@ -389,7 +458,13 @@
     renderCursos(); renderSelectores(); renderNotas(); renderAsistencia(); renderAgenda();
   }
   let diaSeleccionado = null;
-  if (estado().sesion) { document.getElementById('login').classList.remove('activa'); document.getElementById('app').classList.add('activa'); arrancarApp(); }
+  setTimeout(function(){
+    const e = estado();
+    if (!e.sesion) return;
+    document.getElementById('login').classList.remove('activa');
+    if (e.sesion.rol === 'estudiante') { abrirCursoEstudiante(); }
+    else { document.getElementById('app').classList.add('activa'); arrancarApp(); }
+  }, 0);
 
   /* ================= navegación ================= */
   const TITULOS = {cursos:'Cursos', notas:'Notas', asistencia:'Asistencia', agenda:'Agenda'};
@@ -459,7 +534,8 @@
     const est = estado();
     est.estudiantes[cursoAbierto] = (est.estudiantes[cursoAbierto] || []).filter(e => e.id !== idEst);
     guardar({estudiantes:est.estudiantes});
-    renderCursoHoja(); renderCursos();
+    if (document.getElementById('v-curso').classList.contains('activa')) renderCursoPantalla();
+    renderCursos();
     toast('Estudiante eliminado del curso');
   }
   function archivarCurso(){
@@ -468,6 +544,7 @@
     if (!c) return;
     c.estado = 'archivado';
     guardar({cursos:est.cursos}); cerrarHojas(); renderCursos(); renderSelectores();
+    document.getElementById('v-curso').classList.remove('activa'); document.getElementById('app').classList.add('activa');
     toast('Curso archivado; puedes recuperarlo desde «Archivados»');
   }
   function irNotas(){ cerrarHojas(); document.getElementById('notas-curso').value = cursoAbierto; cambiarVista('notas'); renderNotas(); }
@@ -734,6 +811,248 @@
       ${eventos.map(e => `<div class="fila" style="gap:10px;margin-top:10px"><span class="pastilla ok">•</span><span>${e}</span></div>`).join('')
       || '<div class="vacio">Sin actividades para este día.</div>'}
       </div>`;
+  }
+
+
+  /* ================= curso estilo Classroom ================= */
+  let tabCurso = "muro";
+  let cursoPantalla = null;
+  let modoEstudiante = false;
+
+  function abrirCurso(id){
+    cursoAbierto = id; cursoPantalla = id; modoEstudiante = false;
+    tabCurso = "muro"; mostrarPantallaCurso();
+  }
+  function abrirCursoEstudiante(){
+    const ses = estado().sesion || {};
+    cursoPantalla = ses.cursoId; cursoAbierto = ses.cursoId; modoEstudiante = true; tabCurso = "muro";
+    mostrarPantallaCurso();
+  }
+  function mostrarPantallaCurso(){
+    document.getElementById('app').classList.remove('activa');
+    document.getElementById('login').classList.remove('activa');
+    document.getElementById('v-curso').classList.add('activa');
+    renderCursoPantalla();
+  }
+  function volverDeCurso(){
+    document.getElementById('v-curso').classList.remove('activa');
+    if (modoEstudiante) { cerrarSesion(); return; }
+    document.getElementById('app').classList.add('activa');
+    renderCursos();
+  }
+  function renderCursoPantalla(){
+    const est = estado();
+    const c = est.cursos.find(x => x.id === cursoPantalla);
+    if (!c) return;
+    document.getElementById('pc-nombre').textContent = c.nombre + ' · ' + c.grado;
+    document.getElementById('pc-meta').textContent = c.horario;
+    document.getElementById('pc-rol').textContent = modoEstudiante ? 'Estudiante' : 'Docente';
+    const tabs = modoEstudiante
+      ? [["muro","Novedades"],["tareas","Tareas"],["materiales","Materiales"],["notas","Mis notas"]]
+      : [["muro","Novedades"],["tareas","Tareas"],["materiales","Materiales"],["personas","Personas"]];
+    document.getElementById('pc-tabs').innerHTML = tabs.map(([id, txt]) =>
+      `<button class="tab ${tabCurso===id?'activo':''}" onclick="mostrarTabCurso('${id}')">${txt}</button>`).join('');
+    document.getElementById('pc-fab').style.display = (modoEstudiante || tabCurso === 'notas') ? 'none' : 'grid';
+    const cont = document.getElementById('pc-contenido');
+    if (tabCurso === 'muro') renderMuro(cont);
+    if (tabCurso === 'tareas') renderTareas(cont);
+    if (tabCurso === 'materiales') renderMateriales(cont);
+    if (tabCurso === 'personas') renderPersonas(cont);
+    if (tabCurso === 'notas') renderMisNotas(cont);
+    cont.scrollTop = 0;
+  }
+  function mostrarTabCurso(t){ tabCurso = t; renderCursoPantalla(); }
+  function accionCurso(){
+    if (tabCurso === 'muro') formAnuncio();
+    else if (tabCurso === 'tareas') formTarea();
+    else if (tabCurso === 'materiales') formMaterial();
+    else formEstudiante();
+  }
+
+  function renderMuro(cont){
+    const est = estado();
+    const lista = (est.muro[cursoPantalla] || []).slice().sort((a,b) => b.fecha.localeCompare(a.fecha));
+    cont.innerHTML = (modoEstudiante ? '' : '')
+      + (lista.length ? lista.map(a => `<div class="item">
+          <div class="fila"><div class="inicial">${esc(a.autor.slice(0,1))}</div>
+          <div class="crece"><div class="nombre">${esc(a.autor)}</div>
+          <div class="meta">${new Date(a.fecha).toLocaleDateString('es-DO',{day:'numeric',month:'long'})}</div></div></div>
+          <p>${esc(a.texto)}</p></div>`).join('')
+        : '<div class="vacio">Sin novedades todavía.</div>');
+  }
+
+  function renderTareas(cont){
+    const est = estado();
+    const tareas = est.tareas[cursoPantalla] || [];
+    const total = (est.estudiantes[cursoPantalla] || []).length;
+    cont.innerHTML = tareas.length ? tareas.map(t => {
+      const entregas = est.entregas[t.id] || {};
+      const hechas = Object.keys(entregas).length;
+      const miEntrega = modoEstudiante ? entregas[(est.sesion||{}).estudianteId] : null;
+      const linea = modoEstudiante
+        ? (miEntrega ? `<span class="pastilla ok">Entregada${miEntrega.nota != null ? ' · nota ' + miEntrega.nota : ''}</span>` : '<span class="pastilla alerta">Pendiente de entregar</span>')
+        : `<span class="pastilla">${hechas}/${total} entregas</span><span class="pastilla">${t.puntos} pts</span>`;
+      return `<div class="item"><div class="fila entre"><div><div class="nombre">${esc(t.titulo)}</div>
+        <div class="fecha-tarea">Entrega hasta ${esc(t.fechaLimite)}</div></div>${linea}</div>
+        <p>${esc(t.instrucciones)}</p>
+        <div class="acciones-item">
+          ${modoEstudiante
+            ? `<button class="chip primario" onclick="formEntregar('${t.id}')">${miEntrega ? 'Volver a entregar' : 'Entregar tarea'}</button>`
+            : `<button class="chip" onclick="verEntregas('${t.id}')">Ver entregas</button>`}
+        </div></div>`;
+    }).join('') : '<div class="vacio">Sin tareas todavía.</div>';
+  }
+
+  function renderMateriales(cont){
+    const est = estado();
+    const lista = est.materiales[cursoPantalla] || [];
+    cont.innerHTML = lista.length ? lista.map(m => `<div class="item">
+        <div class="fila entre"><div class="nombre">${esc(m.titulo)}</div><span class="pastilla">${esc(m.tipo)}</span></div>
+        <p class="meta" style="margin-top:4px">${esc(m.descripcion || '')}</p>
+        ${m.url ? `<div class="acciones-item"><a class="chip primario" href="${esc(m.url)}" target="_blank" rel="noopener">Abrir enlace</a></div>` : ''}
+      </div>`).join('') : '<div class="vacio">Sin materiales todavía.</div>';
+  }
+
+  function renderPersonas(cont){
+    const est = estado();
+    const lista = est.estudiantes[cursoPantalla] || [];
+    const acciones = modoEstudiante ? '' : `<div class="item"><div class="etiqueta">Acciones del docente</div>
+      <div class="acciones" style="gap:8px">
+        <button class="chip" onclick="irAsistencia()">Pasar lista</button>
+        <button class="chip" onclick="irNotas()">Registrar notas</button>
+        <button class="chip primario" onclick="abrirIA()">✨ Planificar con IA</button>
+        <button class="chip" onclick="abrirPlanManual()">Planificar manual</button>
+        <button class="chip" onclick="formCurso(cursoPantalla)">Editar curso</button>
+        <button class="chip peligro" onclick="archivarCurso()">Archivar curso</button>
+      </div></div>`;
+    cont.innerHTML = acciones + (lista.map(e => `<div class="item"><div class="fila">
+        <div class="inicial">${esc(e.nombre.slice(0,1))}</div>
+        <div class="crece"><div class="nombre">${esc(e.nombre)}</div><div class="meta">Matrícula ${esc(e.matricula)}</div></div>
+        ${modoEstudiante ? '' : `<button class="chip peligro" onclick="borrarEstudiante('${e.id}')">✕</button>`}</div></div>`).join('')
+      || '<div class="vacio">Aún no hay estudiantes en este curso.</div>');
+  }
+
+  function renderMisNotas(cont){
+    const est = estado();
+    const ses = est.sesion || {};
+    const acts = est.actividades[cursoPantalla] || [];
+    const tareas = est.tareas[cursoPantalla] || [];
+    const filasActs = acts.map(a => {
+      const v = (est.notas[a.id] || {})[ses.estudianteId];
+      return `<div class="item"><div class="fila entre"><div><div class="nombre">${esc(a.nombre)}</div>
+        <div class="meta">${esc(a.tipo)} · ${a.ponderacion}%</div></div>
+        <span class="pastilla ${v != null ? 'ok' : ''}">${v != null ? v : 'Sin nota'}</span></div></div>`;
+    });
+    const filasTareas = tareas.map(t => {
+      const e = (est.entregas[t.id] || {})[ses.estudianteId];
+      return `<div class="item"><div class="fila entre"><div><div class="nombre">${esc(t.titulo)}</div>
+        <div class="meta">Tarea · ${t.puntos} pts</div></div>
+        <span class="pastilla ${e && e.nota != null ? 'ok' : ''}">${e ? (e.nota != null ? e.nota : 'Entregada') : 'Sin entregar'}</span></div></div>`;
+    });
+    cont.innerHTML = (filasActs.length || filasTareas.length)
+      ? '<h3>Actividades</h3>' + (filasActs.join('') || '<div class="vacio">Sin actividades.</div>')
+        + '<h3>Tareas</h3>' + (filasTareas.join('') || '<div class="vacio">Sin tareas.</div>')
+      : '<div class="vacio">Sin notas todavía.</div>';
+  }
+
+  /* ---------- acciones del curso ---------- */
+  function formAnuncio(){
+    abrirFormulario('Nuevo anuncio', [
+      {etiqueta:'Texto del anuncio', requerido:true, multi:true, tipo:'textarea', filas:4}
+    ], (v) => {
+      const est = estado();
+      est.muro[cursoPantalla] = (est.muro[cursoPantalla] || []).concat({id:uid('mu-'), autor:'Brian Santos', fecha:new Date().toISOString(), texto:v[0]});
+      guardar({muro:est.muro}); renderCursoPantalla(); toast('Anuncio publicado');
+    });
+  }
+  function formTarea(){
+    abrirFormulario('Nueva tarea', [
+      {etiqueta:'Título', requerido:true, multi:true},
+      {etiqueta:'Instrucciones', requerido:true, multi:true, tipo:'textarea', filas:3},
+      {etiqueta:'Fecha límite', tipo:'date', requerido:true, valor:hoyISO()},
+      {etiqueta:'Puntos', tipo:'number', valor:20}
+    ], (v) => {
+      const puntos = Number(v[3]);
+      if (!(puntos > 0 && puntos <= 100)) return 'Los puntos deben estar entre 1 y 100.';
+      const est = estado();
+      est.tareas[cursoPantalla] = (est.tareas[cursoPantalla] || []).concat({id:uid('t-'), titulo:v[0], instrucciones:v[1], fechaLimite:v[2], puntos});
+      guardar({tareas:est.tareas}); renderCursoPantalla(); toast('Tarea creada');
+    });
+  }
+  function formMaterial(){
+    abrirFormulario('Nuevo material', [
+      {etiqueta:'Título', requerido:true, multi:true},
+      {etiqueta:'Tipo (Documento, Enlace, Video…)', valor:'Documento'},
+      {etiqueta:'Enlace (opcional)'},
+      {etiqueta:'Descripción', tipo:'textarea', filas:2, multi:true}
+    ], (v) => {
+      const est = estado();
+      est.materiales[cursoPantalla] = (est.materiales[cursoPantalla] || []).concat({id:uid('ma-'), titulo:v[0], tipo:v[1] || 'Documento', url:v[2], descripcion:v[3]});
+      guardar({materiales:est.materiales}); renderCursoPantalla(); toast('Material añadido');
+    });
+  }
+  function formEntregar(tareaId){
+    abrirFormulario('Entregar tarea', [
+      {etiqueta:'Comentario o descripción de la entrega', requerido:true, multi:true, tipo:'textarea', filas:3}
+    ], (v) => {
+      const est = estado(); const ses = est.sesion || {};
+      est.entregas[tareaId] = est.entregas[tareaId] || {};
+      est.entregas[tareaId][ses.estudianteId] = {estado:'entregado', cuando:new Date().toISOString(), texto:v[0]};
+      guardar({entregas:est.entregas}); cerrarHojas(); renderCursoPantalla(); toast('Tarea entregada');
+    });
+  }
+  function verEntregas(tareaId){
+    const est = estado();
+    const t = (est.tareas[cursoPantalla] || []).find(x => x.id === tareaId);
+    const estudiantes = est.estudiantes[cursoPantalla] || [];
+    const entregas = est.entregas[tareaId] || {};
+    document.getElementById('ent-titulo').textContent = t ? t.titulo : 'Entregas';
+    document.getElementById('ent-lista').innerHTML = estudiantes.map(e => {
+      const en = entregas[e.id];
+      return `<div class="fila"><div class="inicial">${esc(e.nombre.slice(0,1))}</div>
+        <div class="crece"><div class="nombre">${esc(e.nombre)}</div>
+        <div class="meta">${en ? 'Entregada el ' + new Date(en.cuando).toLocaleDateString('es-DO') : 'Pendiente'}</div></div>
+        <input class="nota" id="ent-nota-${e.id}" type="number" min="0" max="100" value="${en && en.nota != null ? en.nota : ''}" placeholder="Nota">
+        <button class="chip" onclick="calificarEntrega('${tareaId}','${e.id}')">Guardar</button></div>`;
+    }).join('') || '<div class="vacio">Sin estudiantes.</div>';
+    abrirHoja('hoja-entregas');
+  }
+  function calificarEntrega(tareaId, idEst){
+    const est = estado();
+    const en = (est.entregas[tareaId] || {})[idEst] || {estado:'entregado', cuando:new Date().toISOString(), texto:'(sin comentario)'};
+    const nota = Number(document.getElementById('ent-nota-'+idEst).value);
+    if (!Number.isFinite(nota) || nota < 0 || nota > 100) return toast('La nota debe estar entre 0 y 100');
+    en.nota = nota;
+    est.entregas[tareaId] = est.entregas[tareaId] || {};
+    est.entregas[tareaId][idEst] = en;
+    guardar({entregas:est.entregas}); verEntregas(tareaId); toast('Nota de la entrega guardada');
+  }
+
+  /* ---------- vista de estudiante ---------- */
+  function abrirSeleccionEstudiante(){
+    const est = estado();
+    const activos = est.cursos.filter(c => c.estado === 'activo');
+    document.getElementById('sel-curso-est').innerHTML = activos.map(c => `<option value="${c.id}">${esc(c.nombre)} · ${esc(c.grado)}</option>`).join('');
+    cargarEstudiantesEst();
+    abrirHoja('hoja-estudiante');
+  }
+  function cargarEstudiantesEst(){
+    const est = estado();
+    const curso = document.getElementById('sel-curso-est').value;
+    const lista = est.estudiantes[curso] || [];
+    document.getElementById('sel-est').innerHTML = lista.map(e => `<option value="${e.id}">${esc(e.nombre)} · ${esc(e.matricula)}</option>`).join('')
+      || '<option value="">(curso sin estudiantes)</option>';
+  }
+  function entrarComoEstudiante(){
+    const est = estado();
+    const curso = document.getElementById('sel-curso-est').value;
+    const idEst = document.getElementById('sel-est').value;
+    if (!idEst) return toast('Ese curso no tiene estudiantes');
+    const e = (est.estudiantes[curso] || []).find(x => x.id === idEst);
+    guardar({sesion:{rol:'estudiante', docente:'Brian Santos', cursoId:curso, estudianteId:idEst, nombre:e.nombre, desde:new Date().toISOString()}});
+    cerrarHojas();
+    document.getElementById('login').classList.remove('activa');
+    abrirCursoEstudiante();
   }
 
   /* ================= planificación ================= */
