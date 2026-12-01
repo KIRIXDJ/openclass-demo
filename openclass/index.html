@@ -392,6 +392,7 @@
 
   /* ================= navegación ================= */
   const TITULOS = {cursos:'Cursos', notas:'Notas', asistencia:'Asistencia', agenda:'Agenda'};
+  let diaSeleccionado = null;
   function cambiarVista(v){
     document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
     document.getElementById('v-'+v).classList.add('activa');
@@ -697,7 +698,6 @@
   }
 
   /* ================= agenda / calendario ================= */
-  let diaSeleccionado = null;
   function renderAgenda(){
     const est = estado();
     const hoy = new Date();
