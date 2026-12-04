@@ -126,13 +126,6 @@
     border-radius:18px;background:var(--acento);color:#fff;font-size:26px;font-weight:600;display:grid;place-items:center;
     box-shadow:0 14px 30px -10px rgba(79,70,229,.8)}
   .fab:active{transform:scale(.96)}
-  @media (min-width:700px){
-    body{background:#e9edf5}
-    .pantalla{max-width:430px;margin:0 auto;background:var(--fondo);box-shadow:0 0 0 1px var(--linea),0 30px 80px -30px rgba(15,23,42,.35);min-height:100dvh;position:relative}
-    .nav,.fab{max-width:430px}
-    .nav{left:50%;transform:translateX(-50%);width:100%}
-    .fab{right:calc(50% - 199px)}
-  }
 
   .tabs{display:flex;gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:15;overflow-x:auto}
   .tab{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:650;color:var(--suave);white-space:nowrap}
@@ -146,6 +139,30 @@
   .fecha-tarea{font-size:12px;color:var(--suave)}
   .acciones-item{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   .stats{font-size:12px;color:var(--suave);margin-top:6px}
+  /* ---------- ronda QA: roles, calendario, escritorio ---------- */
+  .login-tabs{display:flex;gap:8px;background:#eef1f7;border-radius:12px;padding:4px;margin:0 0 18px}
+  .login-tabs button{flex:1;min-height:40px;border-radius:9px;font-weight:650;font-size:13.5px;color:var(--suave)}
+  .login-tabs button.activo{background:#fff;color:var(--tinta);box-shadow:0 1px 3px #0f172a1f}
+  .error{display:none;color:#b91c1c;font-size:13px;margin:0 0 10px}
+  .error.visible{display:block}
+  .nav-curso{display:flex;gap:6px;padding:8px 12px;background:#fff;border-top:1px solid var(--linea);
+    position:sticky;bottom:0;z-index:17}
+  .nav-curso button{flex:1;min-height:44px;border-radius:10px;font-size:11.5px;font-weight:650;color:var(--suave);display:grid;place-items:center;gap:2px}
+  .nav-curso button.activo{color:var(--acento);background:var(--acento-suave)}
+  .calendario .dia.dia-sel{background:var(--acento);color:#fff;font-weight:700;box-shadow:0 6px 14px #4f46e53d}
+  .calendario .dia.hoy{outline:2px solid var(--acento);outline-offset:-2px}
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .cal-nav button{width:38px;height:38px;border-radius:10px;background:#eef1f7;color:var(--tinta);font-size:18px;font-weight:700}
+  .codigo-clase{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.08em}
+  @media (min-width:820px){
+    body{background:#e8ecf4}
+    .pantalla{max-width:960px;margin:0 auto;box-shadow:0 0 0 1px var(--linea);background:var(--fondo)}
+    .contenido{max-width:900px;margin:0 auto;width:100%}
+    #lista-cursos{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    #lista-cursos .tarjeta{margin-bottom:0}
+    .nav{left:50%;transform:translateX(-50%);width:100%;max-width:960px}
+    .fab{right:max(16px, calc(50% - 464px))}
+  }
 </style>
 </head>
 <body>
@@ -158,14 +175,40 @@
   </div>
   <h1>Tu semana, en orden.</h1>
   <p class="sub">Cursos, estudiantes, notas, asistencia y planificación en un solo lugar. La IA propone; tú apruebas.</p>
-  <form onsubmit="entrar(event)">
+
+  <div class="login-tabs">
+    <button id="tab-docente" class="activo" onclick="elegirRol('docente')">Soy docente</button>
+    <button id="tab-estudiante" onclick="elegirRol('estudiante')">Soy estudiante</button>
+  </div>
+
+  <form id="form-docente" onsubmit="entrarDocente(event)">
     <label for="correo">Correo</label>
     <input id="correo" class="campo" type="email" value="docente@uniromana.edu" autocomplete="username">
     <label for="clave">Contraseña</label>
     <input id="clave" class="campo" type="password" value="demo1234" autocomplete="current-password">
-    <button class="boton" type="submit">Entrar</button>
+    <label for="captcha">Verificación anti-bots: ¿cuánto es <b id="captcha-pregunta">—</b>?</label>
+    <input id="captcha" class="campo" inputmode="numeric" placeholder="Escribe el número">
+    <p class="error" id="login-error"></p>
+    <button class="boton" type="submit">Entrar como docente</button>
+    <p class="meta" style="margin:10px 0 0">Demo: <b>docente@uniromana.edu</b> · <b>demo1234</b></p>
   </form>
-  <button class="enlace" onclick="abrirSeleccionEstudiante()">Ver la app como estudiante (demo)</button>
+
+  <form id="form-estudiante" onsubmit="entrarEstudiante(event)" style="display:none">
+    <label for="codigo-clase">Código de la clase</label>
+    <input id="codigo-clase" class="campo codigo-clase" placeholder="MATE-4A" autocapitalize="characters">
+    <label for="matricula">Matrícula</label>
+    <input id="matricula" class="campo" placeholder="2026-001" inputmode="numeric">
+    <label for="clave-est">Contraseña del alumno</label>
+    <input id="clave-est" class="campo" type="password" value="alumno1234" autocomplete="current-password">
+    <label for="nombre-est">Nombre (solo si te unes por primera vez)</label>
+    <input id="nombre-est" class="campo" placeholder="Opcional">
+    <label for="captcha-est">Verificación anti-bots: ¿cuánto es <b id="captcha-pregunta-est">—</b>?</label>
+    <input id="captcha-est" class="campo" inputmode="numeric" placeholder="Escribe el número">
+    <p class="error" id="login-error-est"></p>
+    <button class="boton" type="submit">Entrar como estudiante</button>
+    <p class="meta" style="margin:10px 0 0">Tu docente te da el código y tu matrícula. Clave inicial: <b>alumno1234</b></p>
+  </form>
+
   <button class="enlace" onclick="abrirVerificacion()">Entrar desde un dispositivo nuevo</button>
   <p class="aviso-demo">Prototipo de demostración · datos ficticios · sin valor académico</p>
 </section>
@@ -183,6 +226,7 @@
       <h2 id="saludo">Hola, Brian</h2>
       <p class="meta" id="resumen-cursos" style="margin:0 0 14px"></p>
       <div id="lista-cursos"></div>
+      <button class="boton secundario" id="btn-archivados" style="margin-top:14px" onclick="abrirArchivados()">🗂️ Archivados</button>
     </div>
 
     <div class="seccion" id="v-notas">
@@ -207,10 +251,15 @@
       </div>
       <div class="tarjeta lista" id="lista-asistencia"></div>
       <button class="boton" onclick="guardarAsistencia()">Guardar asistencia</button>
+      <div class="tarjeta lista" id="hist-asistencia" style="margin-top:12px"></div>
     </div>
 
     <div class="seccion" id="v-agenda">
-      <h2 id="titulo-calendario">—</h2>
+      <div class="cal-nav">
+        <button onclick="moverMes(-1)" aria-label="Mes anterior">‹</button>
+        <h2 id="titulo-calendario" style="margin:0">—</h2>
+        <button onclick="moverMes(1)" aria-label="Mes siguiente">›</button>
+      </div>
       <div class="tarjeta"><div class="calendario" id="calendario"></div></div>
       <h3>Actividades del día</h3>
       <div id="dia-detalle"></div>
@@ -242,6 +291,12 @@
   </div>
   <div class="tabs" id="pc-tabs"></div>
   <main class="contenido" id="pc-contenido" style="padding-bottom:calc(96px + env(safe-area-inset-bottom))"></main>
+  <nav class="nav-curso" id="pc-nav">
+    <button data-v="cursos" onclick="irACursosDesdeCurso()">Cursos</button>
+    <button data-v="notas" onclick="irNotas()">Notas</button>
+    <button data-v="asistencia" onclick="irAsistencia()">Asistencia</button>
+    <button data-v="agenda" onclick="irAgendaDesdeCurso()">Agenda</button>
+  </nav>
   <button class="fab" id="pc-fab" onclick="accionCurso()">＋</button>
 </section>
 
@@ -320,16 +375,12 @@
     <button class="boton secundario" style="margin-top:12px" onclick="cerrarHojas()">Cerrar</button>
   </div>
 </div>
-<div class="hoja" id="hoja-estudiante"><div class="fondo" onclick="cerrarHojas()"></div>
+<div class="hoja" id="hoja-archivados"><div class="fondo" onclick="cerrarHojas()"></div>
   <div class="panel"><div class="asa"></div>
-    <h2 style="margin:4px 0 6px">Ver como estudiante</h2>
-    <p class="meta" style="margin:0 0 14px">Elige el curso y el estudiante para ver la app desde su lado (solo lectura, con entrega de tareas).</p>
-    <label>Curso</label>
-    <select class="campo" id="sel-curso-est" onchange="cargarEstudiantesEst()" style="height:46px"></select>
-    <label>Estudiante</label>
-    <select class="campo" id="sel-est" style="height:46px"></select>
-    <button class="boton" onclick="entrarComoEstudiante()">Entrar como estudiante</button>
-    <button class="boton secundario" style="margin-top:10px" onclick="cerrarHojas()">Cancelar</button>
+    <h2 style="margin:4px 0 6px">Cursos archivados</h2>
+    <p class="meta" style="margin:0 0 14px">Aquí quedan los cursos que archivaste. Puedes restaurarlos cuando quieras.</p>
+    <div class="tarjeta lista" id="lista-archivados"></div>
+    <button class="boton secundario" style="margin-top:12px" onclick="cerrarHojas()">Cerrar</button>
   </div>
 </div>
 
@@ -340,13 +391,13 @@
   const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   const DIAS_SEMANA = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
   const PALABRAS = ["tonto","idiota","estúpido","estupido","mierda","puta","basura","inútil","inutil"];
-  const CLAVE = 'openclass.prototipo.v4';
+  const CLAVE = 'openclass.prototipo.v5';
 
   const SEMILLA = {
     cursos: [
-      {id:"mate",    nombre:"Matemática",         grado:"4°A", clase:"m1", materia:"M", horario:"Miércoles 8:00",  escala:[0,100], estado:"activo"},
-      {id:"ciencias",nombre:"Ciencias Naturales", grado:"5°B", clase:"m2", materia:"C", horario:"Jueves 10:30",   escala:[0,100], estado:"activo"},
-      {id:"lengua",  nombre:"Lengua Española",    grado:"4°A", clase:"m3", materia:"L", horario:"Viernes 9:15",   escala:[0,100], estado:"activo"}
+      {id:"mate",    nombre:"Matemática",         grado:"4°A", clase:"m1", materia:"M", horario:"Miércoles 8:00",  escala:[0,100], estado:"activo", codigo:"MATE-4A"},
+      {id:"ciencias",nombre:"Ciencias Naturales", grado:"5°B", clase:"m2", materia:"C", horario:"Jueves 10:30",   escala:[0,100], estado:"activo", codigo:"CIEN-5B"},
+      {id:"lengua",  nombre:"Lengua Española",    grado:"4°A", clase:"m3", materia:"L", horario:"Viernes 9:15",   escala:[0,100], estado:"activo", codigo:"LENG-4A"}
     ],
     estudiantes: {
       mate:[{id:"e1",nombre:"Ana Pérez",matricula:"2026-001",contacto:"809-555-0101"},{id:"e2",nombre:"Luis Ramírez",matricula:"2026-002",contacto:""},{id:"e3",nombre:"María Santos",matricula:"2026-003",contacto:""},{id:"e4",nombre:"Carlos Díaz",matricula:"2026-004",contacto:""},{id:"e5",nombre:"Rosa Martínez",matricula:"2026-005",contacto:""},{id:"e6",nombre:"José Herrera",matricula:"2026-006",contacto:""}],
@@ -387,7 +438,20 @@
   /* ================= estado ================= */
   function clonar(o){ return JSON.parse(JSON.stringify(o)); }
   function cargarEstado(){
-    try { const c = localStorage.getItem(CLAVE); return c ? JSON.parse(c) : null; } catch(e){ return null; }
+    try { const c = localStorage.getItem(CLAVE); return c ? migrar(JSON.parse(c)) : null; } catch(e){ return null; }
+  }
+  // Rellena campos que la semilla vieja no tenía (código de clase, clave del alumno).
+  function migrar(est){
+    (est.cursos || []).forEach(c => { if (!c.codigo) c.codigo = codigoCurso(c); });
+    Object.values(est.estudiantes || {}).forEach(lista => (lista || []).forEach(e => {
+      if (!e.clave) e.clave = 'alumno1234';
+    }));
+    return est;
+  }
+  function codigoCurso(c){
+    const base = (c.materia + (c.grado || '')).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    const n = (c.nombre || 'CURSO').slice(0, 4).toUpperCase();
+    return (n + '-' + (c.grado || 'A')).replace(/[^A-Z0-9-]/g, '');
   }
   function guardar(parcial){
     try {
@@ -397,7 +461,7 @@
   }
   function estado(){
     let e = cargarEstado();
-    if (!e) { e = clonar(SEMILLA); try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch(err){} }
+    if (!e) { e = migrar(clonar(SEMILLA)); try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch(err){} }
     return e;
   }
   function uid(prefijo){ return prefijo + Math.random().toString(36).slice(2,7); }
@@ -422,15 +486,82 @@
   function abrirHoja(id){ cerrarHojas(); document.getElementById(id).classList.add('activa'); }
 
   /* ================= acceso ================= */
-  function entrar(e){
+  let captcha = {a:0, b:0};
+  function nuevaCaptcha(){
+    captcha = {a: 2 + Math.floor(Math.random()*7), b: 2 + Math.floor(Math.random()*7)};
+    ['captcha-pregunta','captcha-pregunta-est'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = captcha.a + ' + ' + captcha.b;
+    });
+    ['captcha','captcha-est'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.value = '';
+    });
+  }
+  function elegirRol(rol){
+    const esDoc = rol === 'docente';
+    document.getElementById('tab-docente').classList.toggle('activo', esDoc);
+    document.getElementById('tab-estudiante').classList.toggle('activo', !esDoc);
+    document.getElementById('form-docente').style.display = esDoc ? 'block' : 'none';
+    document.getElementById('form-estudiante').style.display = esDoc ? 'none' : 'block';
+    ['login-error','login-error-est'].forEach(id => {
+      const p = document.getElementById(id); p.classList.remove('visible'); p.textContent = '';
+    });
+  }
+  function avisoLogin(id, texto){
+    const p = document.getElementById(id);
+    p.textContent = texto;
+    p.classList.toggle('visible', !!texto);
+  }
+  function entrarDocente(e){
     e.preventDefault();
-    const correo = document.getElementById('correo').value.trim();
+    const correo = document.getElementById('correo').value.trim().toLowerCase();
     const clave = document.getElementById('clave').value.trim();
-    if (!correo || !clave) return toast('Escribe tu correo y tu contraseña');
+    const cap = document.getElementById('captcha').value.trim();
+    if (!correo || !clave) return avisoLogin('login-error', 'Escribe correo y contraseña.');
+    if (cap === '') return avisoLogin('login-error', 'Responde la verificación anti-bots.');
+    if (Number(cap) !== captcha.a + captcha.b) {
+      nuevaCaptcha();
+      return avisoLogin('login-error', 'La verificación no es correcta. Prueba con la nueva suma.');
+    }
+    if (correo !== 'docente@uniromana.edu' || clave !== 'demo1234')
+      return avisoLogin('login-error', 'Correo o contraseña incorrectos. Usa las credenciales de la demo.');
+    avisoLogin('login-error', '');
+    guardar({sesion:{rol:'docente', docente:'Brian Santos', correo, desde:new Date().toISOString()}, dispositivoId:estado().dispositivoId || uid('dev-')});
+    nuevaCaptcha(); entrarApp(); toast('Sesión iniciada como docente');
+  }
+  function entrarEstudiante(e){
+    e.preventDefault();
+    const cod = (document.getElementById('codigo-clase').value || '').trim().toUpperCase().replace(/\s+/g,'');
+    const mat = (document.getElementById('matricula').value || '').trim();
+    const clave = (document.getElementById('clave-est').value || '').trim();
+    const nombre = (document.getElementById('nombre-est').value || '').trim();
+    const capEst = (document.getElementById('captcha-est').value || '').trim();
+    if (!cod || !mat || !clave) return avisoLogin('login-error-est', 'Completa código de clase, matrícula y contraseña.');
+    if (capEst === '') return avisoLogin('login-error-est', 'Responde la verificación anti-bots.');
+    if (Number(capEst) !== captcha.a + captcha.b) {
+      nuevaCaptcha();
+      return avisoLogin('login-error-est', 'La verificación no es correcta. Prueba con la nueva suma.');
+    }
     const est = estado();
-    const dispositivo = est.dispositivoId || uid('dev-');
-    guardar({sesion:{docente:'Brian Santos', correo:correo, desde:new Date().toISOString()}, dispositivoId:dispositivo});
-    entrarApp();
+    const curso = est.cursos.find(c => c.estado === 'activo' && String(c.codigo || '').toUpperCase() === cod);
+    if (!curso) return avisoLogin('login-error-est', 'No existe una clase activa con ese código. Pídeselo a tu docente.');
+    const lista = est.estudiantes[curso.id] = est.estudiantes[curso.id] || [];
+    let alumno = lista.find(x => x.matricula === mat);
+    if (!alumno) {
+      if (!nombre) return avisoLogin('login-error-est', 'No estás en la lista de esa clase: escribe tu nombre para unirte.');
+      alumno = {id: uid('e-'), nombre, matricula: mat, contacto: '', clave};
+      lista.push(alumno);
+      guardar({estudiantes: est.estudiantes});
+      toast('Te uniste a ' + curso.nombre);
+    } else if ((alumno.clave || 'alumno1234') !== clave) {
+      return avisoLogin('login-error-est', 'La contraseña del alumno no es correcta.');
+    }
+    avisoLogin('login-error-est', '');
+    guardar({sesion:{rol:'estudiante', docente:'Brian Santos', cursoId:curso.id, estudianteId:alumno.id, nombre:alumno.nombre, desde:new Date().toISOString()}});
+    document.getElementById('login').classList.remove('activa');
+    abrirCursoEstudiante();
+    toast('Hola, ' + alumno.nombre);
   }
   function abrirVerificacion(){ document.getElementById('verif-codigo').value = ''; document.getElementById('verif-error').classList.remove('visible'); abrirHoja('hoja-verif'); }
   function verificarDispositivo(){
@@ -442,7 +573,7 @@
     toast('Dispositivo verificado · sesión iniciada');
   }
   function cerrarSesion(){
-    const est = estado(); delete est.sesion;
+    const est = estado(); delete est.sesion; delete est.perfil;
     try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
     location.reload();
   }
@@ -455,9 +586,20 @@
     const instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
     document.getElementById('franja-inicio').classList.toggle('visible', !instalada);
     document.getElementById('fecha-hoy').textContent = fechaLarga(hoyISO());
+    const ses = estado().sesion || {};
+    const iniciales = (ses.nombre || ses.docente || 'OC').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
+    document.querySelector('#app .avatar').textContent = iniciales;
+    document.getElementById('btn-archivados').style.display = '';
+    const archivados = estado().cursos.filter(c => c.estado === 'archivado').length;
+    document.getElementById('btn-archivados').textContent = '🗂️ Archivados' + (archivados ? ' (' + archivados + ')' : '');
+    const vistaPrevia = ses.vista, cursoPrevio = ses.cursoDocente;
     renderCursos(); renderSelectores(); renderNotas(); renderAsistencia(); renderAgenda();
+    if (vistaPrevia) cambiarVista(vistaPrevia);
+    if (cursoPrevio && !modoEstudiante) abrirCurso(cursoPrevio, true);
+    nuevaCaptcha();
   }
   let diaSeleccionado = null;
+  nuevaCaptcha();
   setTimeout(function(){
     const e = estado();
     if (!e.sesion) return;
@@ -469,12 +611,18 @@
   /* ================= navegación ================= */
   const TITULOS = {cursos:'Cursos', notas:'Notas', asistencia:'Asistencia', agenda:'Agenda'};
   function cambiarVista(v){
+    document.getElementById('v-curso').classList.remove('activa');
+    document.getElementById('app').classList.add('activa');
     document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
     document.getElementById('v-'+v).classList.add('activa');
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
     document.getElementById('titulo-barra').textContent = TITULOS[v];
-    document.getElementById('fab').style.display = v === 'cursos' ? 'grid' : (v === 'agenda' ? 'grid' : 'none');
+    document.getElementById('fab').style.display = (v === 'cursos' || v === 'agenda') ? 'grid' : 'none';
     document.querySelector('.contenido').scrollTop = 0;
+    const est = estado();
+    est.sesion = est.sesion || {};
+    est.sesion.vista = v; delete est.sesion.cursoDocente;
+    guardar({sesion: est.sesion});
     if (v === 'cursos') renderCursos();
     if (v === 'agenda') renderAgenda();
   }
@@ -545,24 +693,70 @@
     c.estado = 'archivado';
     guardar({cursos:est.cursos}); cerrarHojas(); renderCursos(); renderSelectores();
     document.getElementById('v-curso').classList.remove('activa'); document.getElementById('app').classList.add('activa');
+    actualizarBotonArchivados();
     toast('Curso archivado; puedes recuperarlo desde «Archivados»');
   }
-  function irNotas(){ cerrarHojas(); document.getElementById('notas-curso').value = cursoAbierto; cambiarVista('notas'); renderNotas(); }
-  function irAsistencia(){ cerrarHojas(); document.getElementById('asistencia-curso').value = cursoAbierto; cambiarVista('asistencia'); renderAsistencia(); }
+  function actualizarBotonArchivados(){
+    const n = estado().cursos.filter(c => c.estado === 'archivado').length;
+    document.getElementById('btn-archivados').textContent = '🗂️ Archivados' + (n ? ' (' + n + ')' : '');
+  }
+  function abrirArchivados(){
+    const est = estado();
+    const lista = est.cursos.filter(c => c.estado === 'archivado');
+    document.getElementById('lista-archivados').innerHTML = lista.map(c => `
+      <div class="fila"><div class="materia ${c.clase}">${esc(c.materia)}</div>
+        <div class="crece"><div class="nombre">${esc(c.nombre)} · ${esc(c.grado)}</div>
+        <div class="meta">${esc(c.horario)} · código ${esc(c.codigo || '—')}</div></div>
+        <button class="chip" onclick="restaurarCurso('${c.id}')">Restaurar</button></div>`).join('')
+      || '<div class="vacio">No tienes cursos archivados.</div>';
+    abrirHoja('hoja-archivados');
+  }
+  function restaurarCurso(id){
+    const est = estado();
+    const c = est.cursos.find(x => x.id === id);
+    if (!c) return;
+    c.estado = 'activo';
+    guardar({cursos: est.cursos}); renderCursos(); renderSelectores(); abrirArchivados(); actualizarBotonArchivados();
+    toast('Curso restaurado');
+  }
+  function irNotas(){
+    cerrarHojas();
+    if (cursoAbierto) document.getElementById('notas-curso').value = cursoAbierto;
+    cambiarVista('notas'); renderNotas();
+  }
+  function irAsistencia(){
+    cerrarHojas();
+    if (cursoAbierto) document.getElementById('asistencia-curso').value = cursoAbierto;
+    cambiarVista('asistencia'); renderAsistencia();
+  }
+  function irACursosDesdeCurso(){ cerrarHojas(); cambiarVista('cursos'); }
+  function irAgendaDesdeCurso(){ cerrarHojas(); cambiarVista('agenda'); }
 
   /* ================= formularios genéricos ================= */
   let formActual = null;
   function abrirFormulario(titulo, campos, alGuardar){
-    formActual = {campos, alGuardar};
+    const clave = 'openclass.borrador.' + titulo + '.' + (cursoPantalla || cursoAbierto || '');
+    let borrador = null;
+    try { borrador = JSON.parse(localStorage.getItem(clave) || 'null'); } catch(e){}
+    const valores = campos.map((c,i) => (borrador && borrador[i] != null && borrador[i] !== '') ? borrador[i] : (c.valor === 0 ? 0 : (c.valor || '')));
+    formActual = {campos, alGuardar, clave};
     document.getElementById('form-titulo').textContent = titulo;
     document.getElementById('form-error').classList.remove('visible');
     document.getElementById('form-campos').innerHTML = campos.map((c,i) => `
       <label>${esc(c.etiqueta)}${c.requerido ? '' : ' (opcional)'}</label>
       ${c.tipo === 'textarea'
-        ? `<textarea class="campo" id="f-${i}" rows="${c.filas || 3}">${esc(c.valor === 0 ? 0 : (c.valor || ''))}</textarea>`
-        : `<input class="campo" id="f-${i}" type="${c.tipo || 'text'}" value="${esc(c.valor === 0 ? 0 : (c.valor || ''))}" ${c.maxlength ? `maxlength="${c.maxlength}"` : ''}>`}
+        ? `<textarea class="campo" id="f-${i}" rows="${c.filas || 3}" oninput="guardarBorrador()">${esc(valores[i])}</textarea>`
+        : `<input class="campo" id="f-${i}" type="${c.tipo || 'text'}" value="${esc(valores[i])}" oninput="guardarBorrador()" ${c.maxlength ? `maxlength="${c.maxlength}"` : ''}>`}
     `).join('');
     abrirHoja('hoja-form');
+  }
+  function guardarBorrador(){
+    if (!formActual) return;
+    const valores = formActual.campos.map((c,i) => document.getElementById('f-'+i).value);
+    try { localStorage.setItem(formActual.clave, JSON.stringify(valores)); } catch(e){}
+  }
+  function borrarBorrador(){
+    if (formActual) try { localStorage.removeItem(formActual.clave); } catch(e){}
   }
   function guardarFormulario(){
     const valores = formActual.campos.map((c,i) => document.getElementById('f-'+i).value.trim());
@@ -579,6 +773,7 @@
     }
     const err = formActual.alGuardar(valores);
     if (err) { error.textContent = err; error.classList.add('visible'); return; }
+    borrarBorrador();
     cerrarHojas();
   }
 
@@ -598,8 +793,9 @@
       if (c) { Object.assign(c, {nombre:v[0], grado:v[1], horario:v[2], escala}); }
       else {
         const id = uid('c-');
+        const codigo = codigoCurso({nombre:v[0], grado:v[1]}).slice(0,9) + '-' + String(est2.cursos.length + 1);
         est2.cursos.push({id, nombre:v[0], grado:v[1], clase:['m1','m2','m3','m4'][est2.cursos.length % 4],
-          materia:v[0].slice(0,1).toUpperCase(), horario:v[2], escala, estado:'activo'});
+          materia:v[0].slice(0,1).toUpperCase(), horario:v[2], escala, estado:'activo', codigo});
         est2.estudiantes[id] = []; est2.actividades[id] = [];
       }
       guardar({cursos:est2.cursos, estudiantes:est2.estudiantes, actividades:est2.actividades});
@@ -618,7 +814,7 @@
       const lista = est.estudiantes[cursoAbierto] || [];
       if (lista.some(e => e.matricula.toLowerCase() === v[1].toLowerCase()))
         return 'Ya existe un estudiante con esa matrícula en este curso.';
-      lista.push({id:uid('e-'), nombre:v[0], matricula:v[1], contacto:v[2]});
+      lista.push({id:uid('e-'), nombre:v[0], matricula:v[1], contacto:v[2], clave:'alumno1234'});
       est.estudiantes[cursoAbierto] = lista;
       guardar({estudiantes:est.estudiantes});
       renderCursoHoja(); renderCursos(); renderNotas(); renderAsistencia();
@@ -691,9 +887,14 @@
     document.getElementById('lista-notas').innerHTML = estudiantes.map(e => `
       <div class="fila"><div class="inicial">${esc(e.nombre.slice(0,1))}</div>
         <div class="crece"><div class="nombre">${esc(e.nombre)}</div><div class="meta">${esc(act.tipo)}</div></div>
-        <input class="nota" type="number" id="nota-${e.id}" data-est="${e.id}" value="${notasAct[e.id] != null ? notasAct[e.id] : ''}" min="${est.cursos.find(c=>c.id===curso).escala[0]}" max="${est.cursos.find(c=>c.id===curso).escala[1]}" oninput="calcularPromedios()">
+        <input class="nota" type="text" inputmode="decimal" id="nota-${e.id}" data-est="${e.id}" value="${notasAct[e.id] != null ? notasAct[e.id] : ''}" placeholder="0-100" oninput="limpiarNota(this)">
         <button class="mini" onclick="verHistorial('${e.id}')">🕘</button></div>`).join('')
       || '<div class="vacio">Este curso no tiene estudiantes todavía.</div>';
+    calcularPromedios();
+  }
+  function limpiarNota(input){
+    const limpio = input.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+    if (input.value !== limpio) input.value = limpio;
     calcularPromedios();
   }
   function calcularPromedios(){
@@ -712,6 +913,7 @@
     document.querySelectorAll('#lista-notas .nota').forEach(i => {
       if (i.value.trim() === '') return;
       const v = Number(i.value);
+      if (!/^\d+(\.\d+)?$/.test(i.value.trim())) error = 'Las notas solo llevan números (por ejemplo 85 o 72.5).';
       if (!Number.isFinite(v) || v < c.escala[0] || v > c.escala[1]) {
         error = 'Hay una nota fuera de la escala (' + c.escala[0] + '–' + c.escala[1] + '). Corrígela para guardar.';
       }
@@ -755,6 +957,21 @@
     }).join('') || '<div class="vacio">Este curso no tiene estudiantes.</div>';
     const presentes = Object.values(delDia).filter(v => v === 'P').length;
     document.getElementById('contador-asistencia').textContent = presentes + '/' + estudiantes.length + ' presentes';
+    renderHistorialAsistencia(curso);
+  }
+  function renderHistorialAsistencia(curso){
+    const est = estado();
+    const dias = Object.keys(est.asistencias || {}).filter(d => est.asistencias[d] && est.asistencias[d][curso]).sort().reverse().slice(0, 6);
+    document.getElementById('hist-asistencia').innerHTML = dias.length
+      ? '<h3 style="margin:4px 0 8px">Días guardados</h3>' + dias.map(d => {
+          const m = est.asistencias[d][curso];
+          const c = { P:0, T:0, A:0 };
+          Object.values(m).forEach(v => { if (c[v] != null) c[v]++; });
+          return `<div class="fila entre"><div><div class="nombre">${fechaLarga(d)}</div>
+            <div class="meta">${c.P} presentes · ${c.T} tardanzas · ${c.A} ausentes</div></div>
+            <span class="pastilla">${Object.keys(m).length} marcados</span></div>`;
+        }).join('')
+      : '<div class="vacio">Aún no hay días guardados. La asistencia queda en este teléfono por curso y por fecha.</div>';
   }
   function marcar(curso, idEst, k){
     const est = estado();
@@ -775,27 +992,35 @@
   }
 
   /* ================= agenda / calendario ================= */
+  let mesOffset = 0;
+  function moverMes(delta){ mesOffset += delta; diaSeleccionado = null; renderAgenda(); }
   function renderAgenda(){
     const est = estado();
-    const hoy = new Date();
-    document.getElementById('titulo-calendario').textContent = MESES[hoy.getMonth()].charAt(0).toUpperCase() + MESES[hoy.getMonth()].slice(1) + ' ' + hoy.getFullYear();
-    const primero = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-    const desplazamiento = (primero.getDay() + 6) % 7;
-    const diasMes = new Date(hoy.getFullYear(), hoy.getMonth()+1, 0).getDate();
+    const base = new Date();
+    const ref = new Date(base.getFullYear(), base.getMonth() + mesOffset, 1);
+    const etiqueta = MESES[ref.getMonth()].charAt(0).toUpperCase() + MESES[ref.getMonth()].slice(1) + ' ' + ref.getFullYear();
+    document.getElementById('titulo-calendario').textContent = etiqueta;
+    const desplazamiento = (ref.getDay() + 6) % 7;
+    const diasMes = new Date(ref.getFullYear(), ref.getMonth()+1, 0).getDate();
     let html = ['L','M','X','J','V','S','D'].map(d => `<div class="cabecera">${d}</div>`).join('');
     for (let v=0; v<desplazamiento; v++) html += '<div class="dia vacio"></div>';
     const agenda = est.agenda || [];
-    const conPlan = Object.values(est.planificaciones || {}).filter(p => p.aprobada).length;
+    const hoy = hoyISO();
     for (let d=1; d<=diasMes; d++){
-      const iso = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const iso = `${ref.getFullYear()}-${String(ref.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       const hay = agenda.some(a => a.fecha === iso);
-      html += `<div class="dia ${d===hoy.getDate()?'hoy':''} ${hay?'con-plan':''}" onclick="verDia('${iso}')">${d}</div>`;
+      const clases = ['dia'];
+      if (iso === hoy) clases.push('hoy');
+      if (iso === diaSeleccionado) clases.push('dia-sel');
+      if (hay) clases.push('con-plan');
+      html += `<div class="${clases.join(' ')}" data-iso="${iso}" onclick="verDia('${iso}')">${d}</div>`;
     }
     document.getElementById('calendario').innerHTML = html;
-    verDia(diaSeleccionado || hoyISO());
+    verDia(diaSeleccionado || hoy);
   }
   function verDia(iso){
     diaSeleccionado = iso;
+    document.querySelectorAll('#calendario .dia').forEach(d => d.classList.toggle('dia-sel', d.dataset.iso === iso));
     const est = estado();
     const agenda = (est.agenda || []).filter(a => a.fecha === iso);
     const planes = Object.entries(est.planificaciones || {})
@@ -819,9 +1044,12 @@
   let cursoPantalla = null;
   let modoEstudiante = false;
 
-  function abrirCurso(id){
+  function abrirCurso(id, conservarTab){
     cursoAbierto = id; cursoPantalla = id; modoEstudiante = false;
-    tabCurso = "muro"; mostrarPantallaCurso();
+    const est = estado();
+    const tab = (conservarTab && est.sesion && est.sesion.tabCurso) || 'muro';
+    if (est.sesion) { est.sesion.cursoDocente = id; est.sesion.tabCurso = tab; guardar({sesion: est.sesion}); }
+    tabCurso = tab; mostrarPantallaCurso();
   }
   function abrirCursoEstudiante(){
     const ses = estado().sesion || {};
@@ -838,6 +1066,8 @@
     document.getElementById('v-curso').classList.remove('activa');
     if (modoEstudiante) { cerrarSesion(); return; }
     document.getElementById('app').classList.add('activa');
+    const est = estado();
+    if (est.sesion) { delete est.sesion.cursoDocente; guardar({sesion: est.sesion}); }
     renderCursos();
   }
   function renderCursoPantalla(){
@@ -847,9 +1077,10 @@
     document.getElementById('pc-nombre').textContent = c.nombre + ' · ' + c.grado;
     document.getElementById('pc-meta').textContent = c.horario;
     document.getElementById('pc-rol').textContent = modoEstudiante ? 'Estudiante' : 'Docente';
+    document.getElementById('pc-nav').style.display = modoEstudiante ? 'none' : 'flex';
     const tabs = modoEstudiante
       ? [["muro","Novedades"],["tareas","Tareas"],["materiales","Materiales"],["notas","Mis notas"]]
-      : [["muro","Novedades"],["tareas","Tareas"],["materiales","Materiales"],["personas","Personas"]];
+      : [["muro","Novedades"],["tareas","Tareas"],["materiales","Materiales"],["plan","Planificación"],["personas","Personas"]];
     document.getElementById('pc-tabs').innerHTML = tabs.map(([id, txt]) =>
       `<button class="tab ${tabCurso===id?'activo':''}" onclick="mostrarTabCurso('${id}')">${txt}</button>`).join('');
     document.getElementById('pc-fab').style.display = (modoEstudiante || tabCurso === 'notas') ? 'none' : 'grid';
@@ -857,16 +1088,43 @@
     if (tabCurso === 'muro') renderMuro(cont);
     if (tabCurso === 'tareas') renderTareas(cont);
     if (tabCurso === 'materiales') renderMateriales(cont);
+    if (tabCurso === 'plan') renderPlanificacion(cont);
     if (tabCurso === 'personas') renderPersonas(cont);
     if (tabCurso === 'notas') renderMisNotas(cont);
     cont.scrollTop = 0;
   }
-  function mostrarTabCurso(t){ tabCurso = t; renderCursoPantalla(); }
+  function mostrarTabCurso(t){
+    tabCurso = t;
+    const est = estado();
+    if (est.sesion && !modoEstudiante) { est.sesion.tabCurso = t; guardar({sesion: est.sesion}); }
+    renderCursoPantalla();
+  }
   function accionCurso(){
     if (tabCurso === 'muro') formAnuncio();
     else if (tabCurso === 'tareas') formTarea();
     else if (tabCurso === 'materiales') formMaterial();
+    else if (tabCurso === 'plan') abrirIA();
     else formEstudiante();
+  }
+  function renderPlanificacion(cont){
+    const est = estado();
+    const c = est.cursos.find(x => x.id === cursoPantalla);
+    const plan = est.planificaciones[cursoPantalla];
+    const pastilla = plan && plan.aprobada
+      ? `<span class="pastilla ok">✓ Aprobada el ${new Date(plan.aprobadaEn || plan.fecha || Date.now()).toLocaleDateString('es-DO')}</span>`
+      : plan ? '<span class="pastilla alerta">Borrador sin aprobar</span>'
+      : '<span class="pastilla alerta">Sin planificación</span>';
+    const cuerpo = plan ? `
+      <div class="item"><div class="etiqueta">Objetivo</div><p>${esc(plan.objetivo || '')}</p></div>
+      <div class="item"><div class="etiqueta">Contenidos</div><p>${esc(plan.contenidos || '')}</p></div>
+      <div class="item"><div class="etiqueta">Actividades</div><p>${esc(plan.actividades || '')}</p></div>`
+      : '<div class="vacio">Todavía no hay planificación para este curso.</div>';
+    cont.innerHTML = `<div class="item"><div class="fila entre"><div><div class="nombre">${esc(c ? c.nombre : '')}</div>
+        <div class="meta">La IA propone; el docente aprueba</div></div>${pastilla}</div>
+        <div class="acciones-item">
+          <button class="chip primario" onclick="abrirIA()">✨ ${plan ? 'Revisar con IA' : 'Planificar con IA'}</button>
+          <button class="chip" onclick="abrirPlanManual()">Planificar manual</button>
+        </div></div>` + cuerpo;
   }
 
   function renderMuro(cont){
@@ -887,7 +1145,7 @@
     const total = (est.estudiantes[cursoPantalla] || []).length;
     cont.innerHTML = tareas.length ? tareas.map(t => {
       const entregas = est.entregas[t.id] || {};
-      const hechas = Object.keys(entregas).length;
+      const hechas = Object.values(entregas).filter(e => e && e.estado === 'entregado').length;
       const miEntrega = modoEstudiante ? entregas[(est.sesion||{}).estudianteId] : null;
       const linea = modoEstudiante
         ? (miEntrega ? `<span class="pastilla ok">Entregada${miEntrega.nota != null ? ' · nota ' + miEntrega.nota : ''}</span>` : '<span class="pastilla alerta">Pendiente de entregar</span>')
@@ -915,8 +1173,13 @@
 
   function renderPersonas(cont){
     const est = estado();
+    const curso = est.cursos.find(x => x.id === cursoPantalla) || {};
     const lista = est.estudiantes[cursoPantalla] || [];
-    const acciones = modoEstudiante ? '' : `<div class="item"><div class="etiqueta">Acciones del docente</div>
+    const acciones = modoEstudiante ? '' : `<div class="item"><div class="fila entre">
+      <div><div class="etiqueta">Código de la clase</div>
+      <div class="nombre codigo-clase">${esc(curso.codigo || '—')}</div>
+      <div class="meta">Tus estudiantes entran con este código y su matrícula</div></div></div>
+      <div class="etiqueta" style="margin-top:12px">Acciones del docente</div>
       <div class="acciones" style="gap:8px">
         <button class="chip" onclick="irAsistencia()">Pasar lista</button>
         <button class="chip" onclick="irNotas()">Registrar notas</button>
@@ -1007,52 +1270,32 @@
     const estudiantes = est.estudiantes[cursoPantalla] || [];
     const entregas = est.entregas[tareaId] || {};
     document.getElementById('ent-titulo').textContent = t ? t.titulo : 'Entregas';
+    const tope = t ? t.puntos : 100;
+    document.getElementById('ent-titulo').textContent = (t ? t.titulo : 'Entregas') + ' · sobre ' + tope + ' pts';
     document.getElementById('ent-lista').innerHTML = estudiantes.map(e => {
       const en = entregas[e.id];
       return `<div class="fila"><div class="inicial">${esc(e.nombre.slice(0,1))}</div>
         <div class="crece"><div class="nombre">${esc(e.nombre)}</div>
-        <div class="meta">${en ? 'Entregada el ' + new Date(en.cuando).toLocaleDateString('es-DO') : 'Pendiente'}</div></div>
-        <input class="nota" id="ent-nota-${e.id}" type="number" min="0" max="100" value="${en && en.nota != null ? en.nota : ''}" placeholder="Nota">
-        <button class="chip" onclick="calificarEntrega('${tareaId}','${e.id}')">Guardar</button></div>`;
+        <div class="meta">${en ? 'Entregada el ' + new Date(en.cuando).toLocaleDateString('es-DO') : 'Aún no ha entregado'}</div></div>
+        <input class="nota" id="ent-nota-${e.id}" type="text" inputmode="decimal" placeholder="0-${tope}" value="${en && en.nota != null ? en.nota : ''}" ${en ? '' : 'disabled'}>
+        <button class="chip" onclick="calificarEntrega('${tareaId}','${e.id}')" ${en ? '' : 'disabled'}>Guardar</button></div>`;
     }).join('') || '<div class="vacio">Sin estudiantes.</div>';
     abrirHoja('hoja-entregas');
   }
   function calificarEntrega(tareaId, idEst){
     const est = estado();
-    const en = (est.entregas[tareaId] || {})[idEst] || {estado:'entregado', cuando:new Date().toISOString(), texto:'(sin comentario)'};
-    const nota = Number(document.getElementById('ent-nota-'+idEst).value);
-    if (!Number.isFinite(nota) || nota < 0 || nota > 100) return toast('La nota debe estar entre 0 y 100');
+    const t = (est.tareas[cursoPantalla] || []).find(x => x.id === tareaId);
+    const tope = t ? t.puntos : 100;
+    const en = (est.entregas[tareaId] || {})[idEst];
+    if (!en) return toast('Ese estudiante todavía no ha entregado');
+    const bruto = document.getElementById('ent-nota-'+idEst).value.trim();
+    if (!/^\d+(\.\d+)?$/.test(bruto)) return toast('Escribe una nota numérica');
+    const nota = Number(bruto);
+    if (!Number.isFinite(nota) || nota < 0 || nota > tope) return toast('La nota debe estar entre 0 y ' + tope + ' puntos');
     en.nota = nota;
-    est.entregas[tareaId] = est.entregas[tareaId] || {};
     est.entregas[tareaId][idEst] = en;
-    guardar({entregas:est.entregas}); verEntregas(tareaId); toast('Nota de la entrega guardada');
-  }
-
-  /* ---------- vista de estudiante ---------- */
-  function abrirSeleccionEstudiante(){
-    const est = estado();
-    const activos = est.cursos.filter(c => c.estado === 'activo');
-    document.getElementById('sel-curso-est').innerHTML = activos.map(c => `<option value="${c.id}">${esc(c.nombre)} · ${esc(c.grado)}</option>`).join('');
-    cargarEstudiantesEst();
-    abrirHoja('hoja-estudiante');
-  }
-  function cargarEstudiantesEst(){
-    const est = estado();
-    const curso = document.getElementById('sel-curso-est').value;
-    const lista = est.estudiantes[curso] || [];
-    document.getElementById('sel-est').innerHTML = lista.map(e => `<option value="${e.id}">${esc(e.nombre)} · ${esc(e.matricula)}</option>`).join('')
-      || '<option value="">(curso sin estudiantes)</option>';
-  }
-  function entrarComoEstudiante(){
-    const est = estado();
-    const curso = document.getElementById('sel-curso-est').value;
-    const idEst = document.getElementById('sel-est').value;
-    if (!idEst) return toast('Ese curso no tiene estudiantes');
-    const e = (est.estudiantes[curso] || []).find(x => x.id === idEst);
-    guardar({sesion:{rol:'estudiante', docente:'Brian Santos', cursoId:curso, estudianteId:idEst, nombre:e.nombre, desde:new Date().toISOString()}});
-    cerrarHojas();
-    document.getElementById('login').classList.remove('activa');
-    abrirCursoEstudiante();
+    guardar({entregas:est.entregas}); verEntregas(tareaId); renderCursoPantalla();
+    toast('Nota guardada (' + nota + '/' + tope + ')');
   }
 
   /* ================= planificación ================= */
@@ -1089,7 +1332,7 @@
       est.planificaciones[cursoAbierto] = {modo:'manual', objetivo:v[0], contenidos:v[1], actividades:v[2],
         aprobada:true, aprobadaEn:new Date().toISOString(), fecha:hoyISO()};
       guardar({planificaciones:est.planificaciones});
-      renderCursoHoja(); renderCursos(); renderAgenda();
+      renderCursoHoja(); renderCursoPantalla(); renderCursos(); renderAgenda();
       toast('Planificación manual guardada');
     });
   }
@@ -1108,13 +1351,13 @@
     est.planificaciones[cursoAbierto] = {modo:'ia', objetivo, contenidos, actividades,
       aprobada:true, aprobadaEn:new Date().toISOString(), fecha:hoyISO()};
     guardar({planificaciones:est.planificaciones});
-    cerrarHojas(); renderCursos(); renderAgenda();
+    cerrarHojas(); renderCursos(); renderCursoPantalla(); renderAgenda();
     toast('Planificación aprobada y guardada en el teléfono');
   }
   function reiniciarPlan(){
     const est = estado(); delete est.planificaciones[cursoAbierto];
     guardar({planificaciones:est.planificaciones});
-    abrirIA(); renderCursos(); renderAgenda();
+    abrirIA(); renderCursos(); renderCursoPantalla(); renderAgenda();
     toast('Planificación devuelta a borrador');
   }
 </script>
